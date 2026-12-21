@@ -145,26 +145,40 @@ const ZONES = {};
 (() => {
   const z = makeZone('forest', {name:{ko:'고요한 숲', en:'Quiet Forest', es:'Bosque Sereno'}, ground:'dark', music:'forest', fx:'fireflies', tint:'rgba(20,40,30,.06)', seed:11,
     links:{s:'village', e:'cave'}});
-  rect(z.PATH,15,8,2,16); rect(z.PATH,5,9,27,2);
+  const S_=(o,sx,sy,sw,sh,tx,ty,sol)=>stamp(z,o,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol);
+  // arroyo con curvas y puente
+  for(let y=0;y<MH;y++){ const x=24+Math.round(Math.sin(y/3.2)*1.2); rect(z.WATER,x,y,2,1); }
+  for(let x=20;x<32;x++){ z.WATER[9][x]=z.WATER[9][x]; } 
+  for(let x=21;x<29;x++) for(const y of [9,10]) if(z.WATER[y][x]) z.DOCK[y][x]=1;
+  rect(z.PATH,15,8,2,16); rect(z.PATH,14,6,4,2);
+  for(let x=17;x<32;x++) for(const y of [9,10]) if(!z.WATER[y][x]) z.PATH[y][x]=1;
+  rect(z.PATH,9,13,6,2); rect(z.PATH,8,12,2,3);
   border(z, ['treePine','treePine','treeRound'], {s:[14,16], e:[9]});
   building(z, 14, 3, 'temple', {type:'dungeon', dg:'dg2'}, {ko:['숫자 사원','sutja sawon','Gimnasio 2. Líder: Maestro Tengu.'], en:['Number Temple','nám-ber tém-pel','Gimnasio 2. Líder: Maestro Tengu.']});
-  stamp(z,'house',PIECE.torii, 15*T-8, 6*T, null);
-  rect(z.WATER,24,1,2,22); rect(z.DOCK,23,9,4,2);
-  for(let i=0;i<9;i++){ if(i!==4&&i!==7) tree(z, 3+i*3, 3+(i%2), ['treePine','treeRound'], .4); }
-  [[4,13],[9,16],[21,13],[27,17],[12,21],[20,21],[3,19],[27,6]].forEach(([a,b]) => tree(z,a,b,['treePine','treeRound'],.45)); prop(z,'lamp',14,11); prop(z,'lamp',17,11);
-  rect(z.TALL,3,12,10,7,5); rect(z.TALL,19,12,10,7,3); rect(z.TALL,13,15,2,5,6); rect(z.TALL,17,15,2,5,6); flag(z,13,5); flag(z,18,5);
-  for(let i=0;i<10;i++){ const x=3+Math.floor(z.rnd()*26), y=12+Math.floor(z.rnd()*7); if(z.TALL[y][x]) z.TALL[y][x]=0; }
-  bushes(z, [[5,7],[26,7],[11,7],[20,7]]);
-  chest(z,'f1',3,7); chest(z,'f2',28,20);
-  sprinkle(z,'dark',[[64,160],[80,160],[96,176],[0,176]], .04, .1, FOREST_BITS, .05);
-  npc(z,{name:{ko:'사냥꾼 대',en:'Hunter Dae',es:'Cazador Dae'}, sheet:'hunter', face:'hunter', tx:10, ty:10, lines:{
+  prop(z,'lamp',14,8); prop(z,'lamp',17,8); prop(z,'lamp',17,12); prop(z,'lamp',14,15);
+  // árboles: anillos densos y claros
+  const trees=[[2,2],[5,1],[8,2],[11,1],[19,1],[21,3],[3,5],[7,5],[10,4],[20,6],[2,9],[5,8],[11,8],[27,3],[29,6],[28,12],[27,16],[29,19],[21,19],[18,21],[11,20],[6,21],[2,17],[3,13],[12,17],[20,14],[27,21],[9,10]];
+  trees.forEach(([a,b],i)=>tree(z,a,b,['treePine','treeRound','treePine'],i%4===0?1:.25));
+  // pasto alto en manchas
+  const blob=(x0,y0,w,h,v,s)=>{ for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const n=Math.sin(x*.9+s)+Math.cos(y*1.1-s)+Math.sin((x+y)*.45+s*2); if(n>-.2&&!z.PATH[y][x]&&!z.WATER[y][x]&&!z.SOLID[y][x]) z.TALL[y][x]=v; } };
+  blob(2,11,6,9,5,1); blob(9,15,6,5,3,2); blob(18,12,5,8,6,3); blob(26,13,4,6,3,4);
+  // decoración del bosque
+  const D=[[0,48,16,16],[16,48,16,16],[32,48,16,16]];
+  [[4,11],[7,16],[13,12],[19,11],[22,16],[26,8],[6,3],[12,6],[19,8],[3,7]].forEach(([x,y],i)=>{ if(!z.SOLID[y][x]&&!z.PATH[y][x]&&!z.WATER[y][x]) S_('cf_d_decor',...D[i%3],x,y,null); });
+  S_('cf_d_decor',0,112,32,16,5,15,[5,15,2,1]); S_('cf_d_decor',16,96,16,16,13,20,[13,20,1,1]); S_('cf_d_decor',16,96,16,16,22,12,[22,12,1,1]);
+  S_('cf_d_decor',96,176,32,32,9,18,[9,18,2,1]); S_('cf_d_decor',64,144,16,16,19,17,[19,17,1,1]); S_('cf_d_decor',64,352,16,16,23,6,null); S_('cf_d_decor',64,352,16,16,7,9,null);
+  for(const [x,y] of [[22,5],[23,14],[26,18],[22,20]]) if(!z.WATER[y][x]) S_('cf_d_decor',128,128,16,16,x,y,null);
+  chest(z,'f1',3,10); chest(z,'f2',28,20);
+  bushes(z, [[5,7],[12,10],[20,9],[13,6]]);
+  sprinkle(z,'dark',[[64,160],[80,160],[96,176],[0,176]], .04, .1, FOREST_BITS, .0);
+  npc(z,{name:{ko:'사냥꾼 대',en:'Hunter Dae',es:'Cazador Dae'}, sheet:'cf_n_mike', face:'cf_n_mike', cf:1, tx:10, ty:12, lines:{
     ko:[['숲은 조용해요.','supeun joyonghaeyo.','El bosque es tranquilo.'],['밤에는 유령이 나와요!','bameneun yuryeongi nawayo!','¡De noche salen fantasmas!'],['사원에서 숫자를 배워요.','sawoneseo sutjareul baewoyo.','En el templo se aprenden los números.']],
     en:[['The forest is quiet.','de fó-rest is kuái-et.','El bosque es tranquilo.'],['Ghosts come out at night!','gousts kam aut at nait!','¡De noche salen fantasmas!'],['You learn numbers at the temple.','iú lern nám-bers at de tém-pel.','En el templo se aprenden los números.']]}});
-  npc(z,{name:{ko:'소라',en:'Sora',es:'Sora'}, sheet:'villager', face:'villager', tx:22, ty:10, lines:{
+  npc(z,{name:{ko:'소라',en:'Sora',es:'Sora'}, sheet:'cf_n_chloe', face:'cf_n_chloe', cf:1, tx:20, ty:10, lines:{
     ko:[['하나, 둘, 셋!','hana, dul, set!','¡Uno, dos, tres!'],['텐구 스승님은 아주 엄격해요.','tengu seuseungnimeun aju eomgyeokaeyo.','El maestro Tengu es muy estricto.']],
     en:[['One, two, three!','uan, tu, zri!','¡Uno, dos, tres!'],['Master Tengu is very strict.','más-ter tén-gu is vé-ri strikt.','El maestro Tengu es muy estricto.']]}});
-  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.WATER[y][x]){ z.TALL[y][x]=0; if(!z.DOCK[y][x]) z.SOLID[y][x]=1; }
-  z.OBJ=z.OBJ.filter(o=>!(o.x>=23*T&&o.x<=26*T&&o.y>=8*T&&o.y<=11*T&&o.img==='nature'&&o.s[2]<=16));
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.WATER[y][x]){ z.TALL[y][x]=0; if(!z.DOCK[y][x]) z.SOLID[y][x]=1; else z.SOLID[y][x]=0; }
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.PATH[y][x]) z.TALL[y][x]=0;
   ZONES.forest = z;
 })();
 
@@ -186,10 +200,10 @@ const ZONES = {};
   stamp(z,'boat',[0,0,80,32],23*T,13*T+6,null);
   stamp(z,'watermill',[0,0,34,36],15*T-2,3*T-4,[15,4,2,1],{anim:{n:3,fps:6}});
   sprinkle(z,'light',FLOWERS,.07,.1,ROCKS,.03);
-  npc(z,{name:{ko:'어부 호',en:'Fisherman Ho',es:'Pescador Ho'}, sheet:'eskimo', face:'eskimo', tx:21, ty:11, still:1, fisher:1, lines:{
+  npc(z,{name:{ko:'어부 호',en:'Fisherman Ho',es:'Pescador Ho'}, sheet:'cf_n_fin', face:'cf_n_fin', cf:1, tx:21, ty:11, still:1, fisher:1, lines:{
     ko:[['물고기를 잡아요.','mulgogireul jabayo.','Estoy pescando.'],['물을 보고 A를 눌러 봐요.','mureul bogo A-reul nulleo bwayo.','Mirá el agua y apretá A para pescar.']],
     en:[["I'm catching fish.",'aim ká-ching fish.','Estoy pescando.'],['Look at the water and press A.','luk at de uó-ter and pres ei.','Mirá el agua y apretá A para pescar.']]}});
-  npc(z,{name:{ko:'미나',en:'Mina',es:'Mina'}, sheet:'woman', face:'woman', tx:4, ty:12, lines:{
+  npc(z,{name:{ko:'미나',en:'Mina',es:'Mina'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, tx:4, ty:12, lines:{
     ko:[['호수가 정말 예뻐요!','hosuga jeongmal yeppeoyo!','¡El lago es precioso!'],['개구리 왕은 말을 좋아해요.','gaeguri wangeun mareul joahaeyo.','Al Rey Rana le encantan las palabras.']],
     en:[['The lake is so pretty!','de leik is sou prí-ti!','¡El lago es precioso!'],['The Frog King loves words.','de frog king lavs uerds.','Al Rey Rana le encantan las palabras.']]}});
   ani(z,'horse',4,9);
@@ -259,7 +273,7 @@ Object.keys(DUNGEONS).forEach(makeDungeon);
   chest(z,'b1',28,12); chest(z,'b2',2,12);
   z.shells=[[6,13],[10,14],[19,14],[24,12],[13,12],[3,10],[29,6]];
   sprinkle(z,'sand',[[0,176],[48,176]],.02,.06);
-  npc(z,{name:{ko:'서퍼 해나',en:'Surfer Hana',es:'Surfista Hana'}, sheet:'villager', face:'villager', tx:13, ty:9, lines:{
+  npc(z,{name:{ko:'서퍼 해나',en:'Surfer Hana',es:'Surfista Hana'}, sheet:'cf_n_katy', face:'cf_n_katy', cf:1, tx:13, ty:9, lines:{
     ko:[['바다가 정말 좋아요!','badaga jeongmal joayo!','¡Me encanta el mar!'],['모래 위의 조개를 찾아봐요.','morae wiui jogaereul chajabwayo.','Buscá las conchitas en la arena.'],['부두에서 낚시도 할 수 있어요.','budueseo naksido hal su isseoyo.','En el muelle también se puede pescar.']],
     en:[['I love the sea!','ai lav de si!','¡Me encanta el mar!'],['Look for shells on the sand.','luk for shels on de sand.','Buscá las conchitas en la arena.'],['You can fish from the pier too.','iú kan fish from de pir tu.','En el muelle también se puede pescar.']]}});
   ZONES.beach = z;
@@ -277,14 +291,14 @@ ZONES.village.links.s = 'beach';
   // puestos (mostrador 3x1) con vendedores detrás
   const stall=(x,y,v)=>{ z.props.push({k:'stall',x,y,w:3,h:1,v}); rect(z.SOLID,x,y,3,1); };
   stall(10,9,'veg'); stall(19,9,'fruit'); stall(10,16,'fish'); stall(19,16,'flower');
-  npc(z,{name:{ko:'채소 아저씨',en:'Mr. Veggie',es:'Don Verdura'}, sheet:'villager', face:'villager', tx:11, ty:8, still:1, vend:'veg', lines:{ko:[['당근 있어요!','danggeun isseoyo!','¡Tengo zanahorias!']], en:[['I have carrots!','ai jav ká-rots','¡Tengo zanahorias!']]}});
-  npc(z,{name:{ko:'과일 할머니',en:'Granny Fruit',es:'Abuela Fruta'}, sheet:'oldwoman', face:'oldwoman', tx:20, ty:8, still:1, vend:'fruit', lines:{ko:[['사과가 맛있어요!','sagwaga masisseoyo!','¡Las manzanas están ricas!']], en:[['The apples are delicious!','di á-pols ar di-lí-shus','¡Las manzanas están ricas!']]}});
-  npc(z,{name:{ko:'생선 장수',en:'Fishmonger',es:'Pescadero'}, sheet:'hunter', face:'hunter', tx:11, ty:15, still:1, vend:'fish', lines:{ko:[['신선한 생선!','sinseonhan saengseon!','¡Pescado fresco!']], en:[['Fresh fish!','fresh fish!','¡Pescado fresco!']]}});
-  npc(z,{name:{ko:'꽃집 언니',en:'Flower girl',es:'Chica de las flores'}, sheet:'woman', face:'woman', tx:20, ty:15, still:1, vend:'flower', lines:{ko:[['꽃 한 송이 어때요?','kkot han songi eottaeyo?','¿Qué tal una flor?']], en:[['How about a flower?','jau abáut a fláu-er','¿Qué tal una flor?']]}});
+  npc(z,{name:{ko:'채소 아저씨',en:'Mr. Veggie',es:'Don Verdura'}, sheet:'cf_n_bob', face:'cf_n_bob', cf:1, tx:11, ty:8, still:1, vend:'veg', lines:{ko:[['당근 있어요!','danggeun isseoyo!','¡Tengo zanahorias!']], en:[['I have carrots!','ai jav ká-rots','¡Tengo zanahorias!']]}});
+  npc(z,{name:{ko:'과일 할머니',en:'Granny Fruit',es:'Abuela Fruta'}, sheet:'cf_n_jack', face:'cf_n_jack', cf:1, tx:20, ty:8, still:1, vend:'fruit', lines:{ko:[['사과가 맛있어요!','sagwaga masisseoyo!','¡Las manzanas están ricas!']], en:[['The apples are delicious!','di á-pols ar di-lí-shus','¡Las manzanas están ricas!']]}});
+  npc(z,{name:{ko:'생선 장수',en:'Fishmonger',es:'Pescadero'}, sheet:'cf_n_fin', face:'cf_n_fin', cf:1, tx:11, ty:15, still:1, vend:'fish', lines:{ko:[['신선한 생선!','sinseonhan saengseon!','¡Pescado fresco!']], en:[['Fresh fish!','fresh fish!','¡Pescado fresco!']]}});
+  npc(z,{name:{ko:'꽃집 언니',en:'Flower girl',es:'Chica de las flores'}, sheet:'cf_n_chloe', face:'cf_n_chloe', cf:1, tx:20, ty:15, still:1, vend:'flower', lines:{ko:[['꽃 한 송이 어때요?','kkot han songi eottaeyo?','¿Qué tal una flor?']], en:[['How about a flower?','jau abáut a fláu-er','¿Qué tal una flor?']]}});
   // paseantes
-  npc(z,{name:{ko:'민수',en:'Minsu',es:'Minsu'}, sheet:'boy', face:'boy', tx:13, ty:13, lines:{ko:[['축제가 좋아요!','chukjega joayo!','¡Me gusta el festival!']], en:[['I love the festival!','ai lav de fés-ti-val','¡Me encanta el festival!']]}});
-  npc(z,{name:{ko:'수아',en:'Sua',es:'Sua'}, sheet:'woman', face:'woman', tx:19, ty:13, lines:{ko:[['가을이에요.','gaeurieyo.','Es otoño.']], en:[["It's autumn.",'its ó-tom','Es otoño.']]}});
-  npc(z,{name:{ko:'도윤',en:'Doyun',es:'Doyun'}, sheet:'villager', face:'villager', tx:6, ty:12, lines:{ko:[['호박을 사요!','hobageul sayo!','¡Compro calabazas!']], en:[["I'm buying pumpkins!",'aim bái-ing pámp-kins','¡Compro calabazas!']]}});
+  npc(z,{name:{ko:'민수',en:'Minsu',es:'Minsu'}, sheet:'cf_n_bob', face:'cf_n_bob', cf:1, tx:13, ty:13, lines:{ko:[['축제가 좋아요!','chukjega joayo!','¡Me gusta el festival!']], en:[['I love the festival!','ai lav de fés-ti-val','¡Me encanta el festival!']]}});
+  npc(z,{name:{ko:'수아',en:'Sua',es:'Sua'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, tx:19, ty:13, lines:{ko:[['가을이에요.','gaeurieyo.','Es otoño.']], en:[["It's autumn.",'its ó-tom','Es otoño.']]}});
+  npc(z,{name:{ko:'도윤',en:'Doyun',es:'Doyun'}, sheet:'cf_n_bruno', face:'cf_n_bruno', cf:1, tx:6, ty:12, lines:{ko:[['호박을 사요!','hobageul sayo!','¡Compro calabazas!']], en:[["I'm buying pumpkins!",'aim bái-ing pámp-kins','¡Compro calabazas!']]}});
   // fuente, calabazas, bancos, faroles, barriles
   z.props.push({k:'fountain',x:15,y:13,w:3,h:3}); rect(z.SOLID,15,13,3,3);
   for(const [x,y] of [[9,9],[22,9],[9,16],[22,16],[7,8],[8,8],[24,13],[25,13],[12,6],[19,6]]) { z.props.push({k:'pumpkin',x,y}); z.SOLID[y][x]=1; }
