@@ -49,7 +49,22 @@ const MON = [
   {id:'spiderred', ko:'거미',     rom:'geomi',       en:'Spider',      enp:'spái-der',   es:'Araña',           zone:'cave',    w:5},
   {id:'eye',       ko:'눈알이',   rom:'nunari',      en:'Eyeball',     enp:'ái-bol',     es:'Ojito',           zone:'cave',    w:4},
   {id:'beast',     ko:'괴물',     rom:'goemul',      en:'Beast',       enp:'bist',       es:'Bestia',          zone:'cave',    w:2},
-  {id:'dragon',    ko:'용',       rom:'yong',        en:'Dragon',      enp:'drá-gon',    es:'Dragón',          zone:'cave',    w:1}
+  {id:'dragon',    ko:'용',       rom:'yong',        en:'Dragon',      enp:'drá-gon',    es:'Dragón',          zone:'cave',    w:1},
+  // ---- guardianes de las zonas nuevas
+  {id:'snowman', ko:'눈사람', rom:'nunsaram', en:'Snowman', enp:'snóu-man', es:'Muñeco de nieve', zone:'snow', w:5},
+  {id:'reindeer', ko:'순록', rom:'sullok', en:'Reindeer', enp:'réin-dir', es:'Reno', zone:'snow', w:2},
+  {id:'scarab', ko:'풍뎅이', rom:'pungdengi', en:'Beetle', enp:'bí-tel', es:'Escarabajo', zone:'desert', w:5},
+  {id:'camel', ko:'낙타', rom:'nakta', en:'Camel', enp:'ká-mel', es:'Camello', zone:'desert', w:4},
+  {id:'vulture', ko:'독수리', rom:'doksuri', en:'Vulture', enp:'vól-cher', es:'Buitre', zone:'desert', w:3},
+  {id:'mummy', ko:'미라', rom:'mira', en:'Mummy', enp:'má-mi', es:'Momia', zone:'desert', w:2, night:1},
+  {id:'devil', ko:'꼬마 악마', rom:'kkoma angma', en:'Little devil', enp:'lí-tel dé-vil', es:'Diablito', zone:'volcano', w:5},
+  {id:'skullfly', ko:'해골 불', rom:'haegol bul', en:'Flying skull', enp:'flái-ing skal', es:'Calavera voladora', zone:'volcano', w:4},
+  {id:'devilmage', ko:'불 마법사', rom:'bul mabeopsa', en:'Fire mage', enp:'fái-er méich', es:'Mago de fuego', zone:'volcano', w:2},
+  {id:'shroomblue', ko:'파란 버섯', rom:'paran beoseot', en:'Blue shroom', enp:'blu shrum', es:'Hongo azul', zone:'shroom', w:5},
+  {id:'snailblue', ko:'달팽이', rom:'dalpaengi', en:'Snail', enp:'sneil', es:'Caracol', zone:'shroom', w:4},
+  {id:'shroomgold', ko:'황금 버섯', rom:'hwanggeum beoseot', en:'Golden shroom', enp:'góul-den shrum', es:'Hongo dorado', zone:'shroom', w:2},
+  {id:'goblin', ko:'고블린', rom:'gobeullin', en:'Goblin', enp:'gó-blin', es:'Duende verde', zone:'camp', w:5},
+  {id:'orc', ko:'오크', rom:'okeu', en:'Orc', enp:'ork', es:'Orco', zone:'camp', w:2}
 ];
 const RARE = w => w >= 5 ? 'común' : w >= 3 ? 'normal' : w >= 2 ? 'raro' : 'legendario';
 
@@ -351,7 +366,7 @@ const FOES = [
 // ---------- Poder de cada guardián cuando te acompaña ----------
 const SKILL = {heal:'Curar ♥', double:'Golpe doble', hint:'Pista', shield:'Escudo'};
 const SKILL_INFO = {heal:'te devuelve un corazón', double:'el próximo acierto pega el doble', hint:'borra 2 respuestas falsas', shield:'el próximo error no te quita corazón'};
-const SKILL_OF = {slime:'heal', mushroom:'heal', butterfly:'heal', fish:'heal', mollusc:'heal', axolot:'heal', bamboo:'heal',
+const SKILL_OF = {snowman:'shield', reindeer:'double', scarab:'shield', camel:'heal', vulture:'double', mummy:'hint', devil:'double', skullfly:'hint', devilmage:'double', shroomblue:'heal', snailblue:'shield', shroomgold:'heal', goblin:'hint', orc:'double', slime:'heal', mushroom:'heal', butterfly:'heal', fish:'heal', mollusc:'heal', axolot:'heal', bamboo:'heal',
   racoon:'double', snake:'double', beast:'double', dragon:'double', flam:'double', lizard:'double', bluebat:'double', spiderred:'double',
   owl:'hint', eye:'hint', mouse:'hint', larva:'hint', lanternred:'hint', spirit:'hint',
   mole:'shield', panda:'shield', kappagreen:'shield', octopus:'shield', cyclope:'shield', skull:'shield'};
