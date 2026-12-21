@@ -387,9 +387,16 @@ function listenWord(){ return new Promise(res=>{ if(!SRec) return res({ok:false,
 const normW=s=>(s||'').toLowerCase().replace(/[\s.,!?~·'’-]/g,'');
 function heardOK(t,alts){ const n=normW(t); return !!n&&alts.some(a=>{ const m=normW(a); return m===n||m.includes(n)||(n.includes(m)&&m.length>=Math.max(1,n.length-1)); }); }
 async function shout(){ if(!B||B.phase!=='q'||B.listening) return; const q=B.q, t=q.w[0], btn=$('bmic'); B.listening=1; if(btn){ btn.textContent='🎙️'; btn.classList.add('on'); } toast(`🎤 Decí: «${t}»`);
+  if(!S.micOK&&navigator.mediaDevices?.getUserMedia){ try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); st.getTracks().forEach(t=>t.stop()); S.micOK=1; save(); }catch(e){ B&&(B.listening=0); if(btn){ btn.textContent='🎤'; btn.classList.remove('on'); } micHelp('not-allowed'); return; } }
   const r=await listenWord(); if(!B) return; B.listening=0; if(B.q!==q||B.phase!=='q') return; if(btn){ btn.textContent='🎤'; btn.classList.remove('on'); }
   if(r.ok&&heardOK(t,r.alts)){ B.sel=q.opts.indexOf(q.answer); B.voice=1; answer(); }
-  else toast(r.err==='not-allowed'||r.err==='service-not-allowed'?'Activá el permiso del micrófono':r.ok?`Escuché «${r.alts[0]}». ¡Probá de nuevo!`:'No te escuché 🙉 Probá de nuevo'); }
+  else if(r.err==='not-allowed'||r.err==='service-not-allowed'||r.err==='start'||r.err==='audio-capture') micHelp(r.err);
+  else toast(r.ok?`Escuché «${r.alts[0]}». ¡Probá de nuevo!`:'No te escuché 🙉 Probá de nuevo'); }
+function micHelp(err){ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent), saf=ios&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+  const msg=err==='service-not-allowed'||err==='start'
+    ?(ios?'El reconocimiento de voz está apagado. En el iPhone: Ajustes → General → Teclado → activá «Dictado». '+(saf?'':'Si sigue sin andar, abrí el juego en Safari.'):'Este navegador no deja reconocer la voz. Probá con Chrome.')
+    :(ios?(saf?'Safari bloqueó el micrófono. Tocá «aA» en la barra de direcciones → Configuración del sitio web → Micrófono → Permitir.':'El navegador bloqueó el micrófono. Andá a Ajustes del iPhone → buscá este navegador → activá Micrófono.'):'El navegador bloqueó el micrófono. Tocá el candado junto a la dirección → Micrófono → Permitir.');
+  B&&(B.phase==='q')&&toast('🎤 Micrófono bloqueado'); $('bmsg').querySelector('.michelp')?.remove(); $('bmsg').insertAdjacentHTML('beforeend',`<div class="michelp">🎤 ${esc(msg)} <span class="rom">(${esc(err)})</span></div>`); }
 function ask(){ const q=makeQ(B.pool,B.mode); B.q=q; B.phase='q'; B.sel=0;
   const dict=(S.items.dict>0&&!B.final?` <button class="say" id="bdict" aria-label="Diccionario">📖${S.items.dict}</button>`:'')+(S.partner&&B.kind!=='wild'||S.partner&&B.kind==='wild'?` <button class="say" id="bskill" aria-label="Poder del guardián">🐾${B.skill??0}</button>`:'')+(SRec?` <button class="say mic" id="bmic" aria-label="Decirlo con la voz">🎤</button>`:'');
   $('bmsg').innerHTML=q.prompt+(TTS&&q.sayIt?' <button class="say" id="bsay" aria-label="Escuchar">🔊</button>':'')+dict;
