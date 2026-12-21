@@ -210,6 +210,9 @@ function drawWorld(){
   list.sort((a,b)=>a.y-b.y).forEach(l=>l.f());
   for(const c of [P,...Z.npcs, ...(PET?[PET]:[])]){ const tx=Math.round(c.px/T), ty=Math.round(c.py/T), v=Z.TALL[ty]?.[tx]; if(v) X.drawImage(TALLC[v]||TALLC[1],0,9,T,7,tx*T-cx,ty*T+9-cy,T,7); }
   Z.OBJ.filter(o=>o.over).forEach(o=>X.drawImage(IMG[o.img],o.s[0],o.s[1],o.s[2],o.s[3],o.x-cx,o.y-cy,o.s[2],o.s[3]));
+  if(!Z.indoor&&mode!=='boot'){ for(const L of Z.labels||[]){ const x=L.x-cx, y=L.y-cy; if(x<-50||x>VW+50||y<-10||y>VH+10) continue; const a=tx(L.s), es=a[2].split(/[:.]/)[0].replace(' de la mamá de Jiwoo','');
+      tag(`${esc(a[0])}<small>${esc(es)}</small>`,x,y,false,false,'place'); }
+    for(const n of Z.npcs) if(n.teacher){ const x=n.px+8-cx, y=n.py-cy-22; if(x>-40&&x<VW+40&&y>-10&&y<VH+10) tag(`📚 ${LG==='en'?'School':'학교'}<small>Escuela</small>`,x,y,false,false,'place'); } }
   for(const n of Z.npcs){ const bx=Math.round(n.px-cx+1), by=Math.round(n.py-cy-17+Math.sin(anim*3));
     const sq=sideOf(n.name.es);
     if((n.quest&&questReady())||(n.teacher&&S.lesson[LG]!==today())||(n.fisher&&!S.rod)||(sq&&!S.side[sq.id]&&(sideMet(sq)||!S.sideSeen[sq.id]))) X.drawImage(IMG.excl,bx,by);
@@ -295,7 +298,7 @@ function interact(){
   const n=Z.npcs.find(c=>c.tx===x&&c.ty===y);
   if(n){ if(!n.still) n.dir={u:'d',d:'u',l:'r',r:'l'}[P.dir]; S.talked[Z.id+n.name.es]=1; sfx('accept');
     const nm_=nameOf(n.name), fc=face(n.face);
-    if(n.teacher){ const sq=sideOf('Maestra Mi'); if(sq&&!S.side[sq.id]&&sideMet(sq)){ sideTalk(sq,nm_,fc); return; } choose('📚 ¿Qué querés hacer con la Maestra Mi?',['Lección del día', LG==='en'?'Deletreo':'Escritura con el dedo','Nada'],i=>{ if(i===0) lesson(); else if(i===1) openWriting(); }); return; }
+    if(n.teacher){ const sq=sideOf('Maestra Mi'); if(sq&&!S.side[sq.id]&&sideMet(sq)){ sideTalk(sq,nm_,fc); return; } choose('📚 ¿Qué querés hacer con la Maestra Mi?',['📖 Escuela: aprender por temas','Lección del día', LG==='en'?'Deletreo':'Escritura con el dedo','Nada'],i=>{ if(i===0) openSchool(); else if(i===1) lesson(); else if(i===2) openWriting(); }); return; }
     const L=tx(n.lines).map(t=>line(nm_,fc,t));
     if(n.quest) L.push(line(nm_,fc,[tx(PH.quest)[0],tx(PH.quest)[1],'Tu misión: '+QUESTS[S.q].txt]));
     const sq=sideOf(n.name.es); if(sq&&!S.side[sq.id]&&!(n.fisher&&!S.rod)){ talk(L,()=>sideTalk(sq,nm_,fc)); return; }
@@ -1007,8 +1010,8 @@ function liveTick(dt){ RT.inv=Math.max(0,RT.inv-dt); RT.swing=Math.max(0,RT.swin
   for(const f of Z.foes||[]){ f.flash=Math.max(0,(f.flash||0)-dt); f.angry=Math.max(0,(f.angry||0)-dt); }
   for(const fl of RT.fl) fl.t+=dt; RT.fl=RT.fl.filter(fl=>fl.t<1.3); if(RT.fxAt) RT.fxAt.t+=dt; }
 let TAGN=0; const TAGS=[];
-function tag(t,x,y,angry,tgt){ let e=TAGS[TAGN]; if(!e){ e=document.createElement('div'); e.className='wtag'; $('tags').appendChild(e); TAGS.push(e); } TAGN++;
-  if(e.textContent!==t) e.textContent=t; e.style.left=(x/VW*100)+'%'; e.style.top=(y/VH*100)+'%'; e.className='wtag'+(angry?' angry':'')+(tgt?' tgt':''); e.hidden=false; }
+function tag(t,x,y,angry,tgt,cls){ let e=TAGS[TAGN]; if(!e){ e=document.createElement('div'); e.className='wtag'; $('tags').appendChild(e); TAGS.push(e); } TAGN++;
+  if(e._t!==t){ e._t=t; if(cls) e.innerHTML=t; else e.textContent=t; } e.style.left=(x/VW*100)+'%'; e.style.top=(y/VH*100)+'%'; e.className='wtag'+(angry?' angry':'')+(tgt?' tgt':'')+(cls?' '+cls:''); e.hidden=false; }
 function flushTags(){ for(let i=TAGN;i<TAGS.length;i++) if(!TAGS[i].hidden) TAGS[i].hidden=true; TAGN=0; }
 function drawLive(cx,cy){
   for(const f of Z.foes||[]){ const isT=RT.target&&f.word[0]===RT.target[0], x=Math.round(f.px-cx+8), y=Math.round(f.py-cy-9);
@@ -1187,7 +1190,7 @@ function zoneBanner(){ const e=$('zbanner'); e.innerHTML=`<b>${esc(Z.name[LG]||Z
 // ---------- menú nuevo: pantalla completa con pestañas de íconos ----------
 const MTABS = [
   {id:'bag', ic:'🎒', im:'ui/bag.png', es:'Mochila'}, {id:'guardians', ic:'🐾', im:'mon/slime_face.png', es:'Guardianes'}, {id:'places', ic:'🗺️', im:'ui/map.png', es:'Mapa'}, {id:'quest', ic:'📜', es:'Misiones'},
-  {id:'words', ic:'📖', im:'ui/dict.png', es:'Palabras'}, {id:'write', ic:'✍️', im:'weap/brush.png', es:'Escritura'}, {id:'cards', ic:'🃏', im:'ui/card.png', es:'Cartas'}, {id:'fish', ic:'🎣', es:'Peces'},
+  {id:'school', ic:'📚', es:'Escuela'}, {id:'words', ic:'📖', im:'ui/dict.png', es:'Palabras'}, {id:'write', ic:'✍️', im:'weap/brush.png', es:'Escritura'}, {id:'cards', ic:'🃏', im:'ui/card.png', es:'Cartas'}, {id:'fish', ic:'🎣', es:'Peces'},
   {id:'trophies', ic:'🏆', im:'ui/trophy.png', es:'Logros'}, {id:'tcard', ic:'🪪', es:'Tarjeta'}, {id:'settings', ic:'⚙️', es:'Ajustes'}];
 let mt=0, ms=0;
 function openMenu2(tabId){ if(tabId) mt=Math.max(0,MTABS.findIndex(t=>t.id===tabId)); mode='menu2'; ms=0; sfx('accept'); $('m2').hidden=false; $('hotbar').hidden=true; renderM2(); }
@@ -1199,6 +1202,7 @@ function m2Rows(id){
   if(id==='bag'){ const out=[]; for(const p of POCKETS){ const L=pocketItems(p.id); if(!L.length) continue; out.push({head:`${p.ic} ${p.es}`}); L.forEach(x=>out.push({...x, pocket:p.id})); } return out; }
   if(id==='places'){ const here=Z.dun?Z.dun.from:Z.indoor?'village':Z.id; return ['village','forest','lake','beach','cave'].map(z=>({place:z, here:z===here, open:!!S.visited[z]})); }
   if(id==='settings') return setRows();
+  if(id==='school') return THEMES.map((t,i)=>{ const st=schoolStars(t.id); return {t:`${t.ic} ${t.es}`, n:'★'.repeat(st)+'☆'.repeat(3-st), info:`${themeWords(t).length} palabras · A: aprender este tema con la Maestra Mi`, ti:i}; });
   if(id==='trophies') return ACH.map(a=>({t:`${S.ach[a.id]?'🏆':'⬜'} ${a.es}`, n:a.coins+' 💰'}));
   if(id==='words') return wordRows().map(w=>({t:`${w[0]} · ${w[2]}`, sub:w[1], say:w[0], again:wrong().includes(w[0])}));
   return null; }
@@ -1261,6 +1265,7 @@ function m2A(){ const T0=MTABS[mt];
   if(T0.id==='places'){ const r=m2Rows('places')[ms]; if(!r.open){ sfx('cancel'); return; } if(r.here&&!Z.dun&&!Z.indoor){ toast('Ya estás acá'); return; }
     $('m2').hidden=true; showHotbar(); sfx('accept'); const [x,y]=ARRIVE[r.place]; goZone(r.place,x,y); return; }
   if(T0.id==='words'){ const w=wordRows()[ms]; if(w) say(w[0]); return; }
+  if(T0.id==='school'){ $('m2').hidden=true; openSchool(ms); return; }
   if(T0.id==='settings'){ tab=7; msel=ms; const keep=mode; menuA(); if(mode==='menu') mode='menu2'; $('menu').hidden=true; if(mode==='menu2') renderM2(); return; } }
 
 // ---------- reloj y barra rápida ----------
@@ -1363,6 +1368,57 @@ function skyFx(cx,cy,dt){ if(Z.indoor||Z.dun||Z.dark) return;
   if(Z.id==='forest'&&WX()!=='rain'){ for(const l of LEAVES){ l.y+=l.v*dt; l.x+=Math.sin(anim*1.5+l.s)*12*dt-4*dt; if(l.y>VH+4){ l.y=-4; l.x=Math.random()*(VW+40); } if(l.x<-4) l.x+=VW+8;
     X.fillStyle=l.c; const fl=Math.sin(anim*4+l.s)>0; X.fillRect(Math.round(l.x),Math.round(l.y),fl?2:1,fl?1:2); } } }
 
+// ---------- escuela: aprender por temas antes de practicar ----------
+const THEMES=[
+  {id:'hi', ic:'👋', es:'Saludos y frases', k:['hola','adiós','gracias','sí','no','perdón','está bien','¡vamos!','buenas noches','que duermas bien','te extraño','feliz cumpleaños','tengo hambre','¿cómo te llamas?','¿cuánto cuesta?','¿cómo estás?','no entiendo','te amo','¡vamos! ¡ánimo!','¿dónde es?','¿dónde está?']},
+  {id:'food', ic:'🍎', es:'Comida', k:['agua','pan','leche','manzana','café','té','carne','pescado','huevo','fruta','frutilla','uva','sandía','jugo','queso','arroz','kimchi','fideos','fideos instantáneos','verdura','rico']},
+  {id:'color', ic:'🎨', es:'Colores', k:['rojo','azul','amarillo','verde','negro','blanco','rosa','violeta']},
+  {id:'body', ic:'🖐️', es:'El cuerpo', k:['cabeza','ojo','nariz','boca','oreja','mano','pie','pierna','cabeza / pelo']},
+  {id:'clothes', ic:'👕', es:'La ropa', k:['ropa','camisa','sombrero','gorro','zapatos','pollera','pantalón','anteojos','bolso','mochila']},
+  {id:'family', ic:'👨‍👩‍👧', es:'La familia', k:['familia','mamá','papá','abuela','abuelo','hermano','hermana','hermano/a menor','bebé','amigo','vecino']},
+  {id:'places', ic:'🏫', es:'Lugares', k:['casa','escuela','tienda','negocio','mercado','hospital','restaurante','parque','biblioteca','baño','calle','ciudad','habitación','cocina','jardín','camino']},
+  {id:'nature', ic:'🌤️', es:'Naturaleza y clima', k:['sol','luna','estrella','nube','viento','lluvia','mar','montaña','cielo','flor','árbol','hacer calor','hacer frío','caliente','frío','tiempo']},
+  {id:'verbs', ic:'🏃', es:'Acciones', k:['comer','beber','ir','venir','leer','escribir','escuchar','hablar','caminar','correr','jugar','reír','llorar','comprar','dormir','ver','hacer','esperar','estudiar','trabajar','descansar']},
+  {id:'adj', ic:'✨', es:'Cómo es', k:['grande','chico','lindo/a','divertido','difícil','fácil','rápido','valiente','ser valiente']},
+  {id:'num', ic:'🔢', es:'Números', nums:1},
+  {id:'abc', ic:'🔤', es:'Letras y sonidos', abc:1}];
+const baseEs = s => s.replace(/\s*\(.*?\)/g,'').split(' / ')[0].trim().toLowerCase();
+function themeWords(t){ const W=WD(); if(t.nums) return W.numbers.slice(0,12); if(t.abc) return W.hangul; const ks=new Set(t.k); const seen=new Set();
+  return W.vocab.filter(w=>{ const b=baseEs(w[2]); if(!(ks.has(b)||ks.has(w[2].toLowerCase()))||seen.has(w[0])) return false; seen.add(w[0]); return true; }); }
+let SC=null;
+const schoolStars = id => ((S.school||{})[LG]||{})[id]||0;
+function openSchool(ti){ S.school=S.school||{}; S.school[LG]=S.school[LG]||{}; mode='school'; $('school').hidden=false; $('hotbar').hidden=true; SC={view:'menu', sel:SC?.sel||0}; if(ti!=null){ SC.sel=ti; startTheme(ti); return; } renderSchool(); sfx('accept'); }
+function closeSchool(){ $('school').hidden=true; mode='world'; SC=null; sfx('cancel'); showHotbar(); }
+function startTheme(i){ const t=THEMES[i], all=themeWords(t), learnedSet=new Set(words()); const fresh=all.filter(w=>!learnedSet.has(w[0]));
+  const set=(fresh.length>=4?fresh:shuffle(all)).slice(0,6); SC={view:'card', sel:i, t, set, i:0}; renderSchool(); say(set[0][0]); }
+function renderSchool(){ const e=$('school'), tn=nameOf(TEACH);
+  if(SC.view==='menu'){ e.innerHTML=`<div class="cch">📚 ${LG==='en'?'School':'학교'} <small>Escuela de la ${esc(TEACH.es)}</small></div>
+    <p class="scp">Elegí un tema: te enseño las palabras una por una y después practicamos.</p>
+    <div class="scgrid">${THEMES.map((t,i)=>{ const n=themeWords(t).length, st=schoolStars(t.id); return `<button class="${i===SC.sel?'sel':''}" data-i="${i}"><span class="ic">${t.ic}</span><b>${esc(t.es)}</b><small>${n} palabras</small><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`; }).join('')}</div>
+    <p class="m2help">▲▼◀▶ elegir · A empezar · B salir</p>`;
+    e.querySelectorAll('.scgrid button').forEach(b=>b.onclick=()=>{ SC.sel=+b.dataset.i; sfx('accept'); startTheme(SC.sel); });
+    keepVisible(e.querySelector('.scgrid'),e.querySelector('.scgrid .sel')); return; }
+  const w=SC.set[SC.i], last=SC.i===SC.set.length-1, ph=SC.t.abc;
+  e.innerHTML=`<div class="cch">${SC.t.ic} ${esc(SC.t.es)} <small>${SC.i+1} / ${SC.set.length}</small></div>
+    <div class="sccard"><img src="assets/char/master_face.png" alt="" class="scface"><div class="scbub">${ph?(LG==='en'?'Estas letras suenan así:':'Esta letra suena así:'):'Esta palabra es:'}</div>
+      <div class="scword">${esc(w[0])}</div><div class="scrom">${esc(w[1])}</div><div class="sces">${esc(w[2])}</div>
+      <button class="scsay" id="scsay">🔊 Escuchar</button></div>
+    <div class="scnav"><button id="scprev" ${SC.i?'':'disabled'}>◀</button><div class="scdots">${SC.set.map((_,k)=>`<i class="${k===SC.i?'on':''}"></i>`).join('')}</div><button id="scnext" class="${last?'go':''}">${last?'✏️ Practicar':'▶'}</button></div>
+    <p class="m2help">◀▶ pasar · A ${last?'practicar':'siguiente'} · B volver</p>`;
+  $('scsay').onclick=()=>say(w[0]); $('scprev').onclick=()=>scMove(-1); $('scnext').onclick=()=>scMove(1); }
+function scMove(d){ if(SC.view!=='card') return; const n=SC.i+d; if(n<0) return; if(n>=SC.set.length){ schoolQuiz(SC.set,0,0); return; } SC.i=n; sfx('move'); renderSchool(); say(SC.set[n][0]); }
+function schoolQuiz(set,i,ok){ $('school').hidden=true; const t=SC.t, ti=SC.sel;
+  if(i>=set.length){ const st=ok===set.length?3:ok>=set.length-1?2:1, prev=schoolStars(t.id), gain=Math.max(0,st-prev)*15; S.school[LG][t.id]=Math.max(prev,st); S.coins+=gain; gainXP(ok*2); save(); sfx(st===3?'medal':'accept');
+    talk([line(nameOf(TEACH),face('master'),[LG==='en'?'Great job!':'잘했어요!',LG==='en'?'greit yob':'jalhaesseoyo','¡Muy bien!']),{name:'📚', face:null, es:`${t.es}: ${ok}/${set.length} · ${'★'.repeat(st)}${'☆'.repeat(3-st)}${gain?` · +${gain} 💰`:''}`}], ()=>openSchool()); return; }
+  const w=set[i], pool=themeWords(t).length>=4?themeWords(t):WD().vocab, others=shuffle(pool.filter(e=>short(e[2])!==short(w[2]))).slice(0,3).map(e=>short(e[2])), opts=shuffle([short(w[2]),...others]);
+  say(w[0]);
+  choose(`✏️ ${i+1}/${set.length} · ¿Qué significa <span class="ko">${esc(w[0])}</span> <span class="rom">${esc(w[1])}</span>?`, opts, k=>{ const good=opts[k]===short(w[2]); learned(w,good); sfx(good?'pop':'cancel');
+    if(!good) talk([line(nameOf(TEACH),face('master'),[w[0],w[1],'Era: '+w[2]])],()=>schoolQuiz(set,i+1,ok)); else schoolQuiz(set,i+1,ok+1); }, false); }
+function schoolPress(k){ if(SC.view==='menu'){ const cols=2;
+    if(k==='b') closeSchool(); else if(k==='a') startTheme(SC.sel);
+    else if(D[k]){ const d={l:-1,r:1,u:-cols,d:cols}[k]; SC.sel=Math.max(0,Math.min(THEMES.length-1,SC.sel+d)); sfx('move'); renderSchool(); } return; }
+  if(k==='b'){ SC.view='menu'; sfx('cancel'); renderSchool(); } else if(k==='a'||k==='r') scMove(1); else if(k==='l') scMove(-1); }
+
 // ---------- controles ----------
 const held={};
 function press(k){
@@ -1376,6 +1432,7 @@ function press(k){
   if(mode==='write'){ if(k==='b'||k==='start') closeWriting(); return; }
   if(mode==='tcard'){ if(k==='a'||k==='b') closeCard(); else if(k==='start'){ $('tcard').hidden=true; mode='world'; } return; }
   if(mode==='creator'){ ccPress(k); return; }
+  if(mode==='school'){ schoolPress(k); return; }
   if(mode==='menu2'){ if(k==='b'||k==='start') closeM2(); else if(k==='a') m2A(); else if(D[k]) m2Move(k); return; }
   if(mode==='pause'){ if(k==='b'||k==='start') closePause(); else if(k==='a') openSection(PAUSE[psel].id); else if(k==='u'||k==='d'){ psel=(psel+(k==='u'?PAUSE.length-1:1))%PAUSE.length; sfx('move'); renderPause(); } return; }
   if(mode==='map'){ if(k==='b') closeMap(); else if(k==='start'){ $('maphint').hidden=true; $('hud').hidden=false; mode='world'; } else if(k==='a') mapA(); else if(D[k]) mapMove(k); return; }

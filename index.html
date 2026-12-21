@@ -440,6 +440,27 @@ body.full.inbattle .ctrls{display:none!important}
 #ebox{top:calc(var(--px)*(var(--vh) - 154 - var(--bd)))}
 #pbox{bottom:calc(var(--px)*(57 + var(--bd)))}
 @media (orientation:portrait){ body.full:not(.pc) #bopts button{padding:3.2% 4%;font-size:1.1em} body.full:not(.pc) #bopts{gap:4% 3%} body.full:not(.pc) #bmsg{font-size:1.1em} }
+
+/* carteles de lugares */
+.wtag.place{background:#fff2d6;border-color:#5c2400;font-size:calc(var(--px)*7);line-height:1.05;text-align:center;padding:calc(var(--px)*1) calc(var(--px)*3);box-shadow:0 calc(var(--px)*1.2) 0 rgba(60,25,0,.5)}
+.wtag.place small{display:block;font:700 calc(var(--px)*4.6) "Pixelify Sans";color:#8a4f24}
+/* escuela */
+#school{position:absolute;inset:0;z-index:7;border:calc(var(--px)*6) solid transparent;border-image:url(assets/ui/wood/frame.png) 6 fill stretch;image-rendering:pixelated;display:flex;flex-direction:column;gap:2%;padding:2% 3% 1%;color:#3a1e08;animation:slideUp .28s cubic-bezier(.2,1.25,.4,1)}
+.scp{margin:0;font-size:.8em;text-align:center;color:#5c2400}
+.scgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--px)*2.5);align-content:start}
+.scgrid button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:.5em;align-items:center;text-align:left;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/row.png) 4 fill stretch;background:none;padding:2% 4%;cursor:pointer;color:#3a1e08;font-family:inherit}
+.scgrid button.sel{border-image-source:url(assets/ui/wood/rowsel.png)}
+.scgrid .ic{grid-row:1/4;font-size:1.6em}.scgrid b{font-size:.85em;line-height:1.1}.scgrid small{font-size:.65em;color:#8a4f24}.scgrid i{font-style:normal;color:#e5a000;font-size:.8em;letter-spacing:.1em}
+.sccard{flex:1;min-height:0;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/inset.png) 3 fill stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%;position:relative;text-align:center;padding:3%}
+.scface{width:calc(var(--px)*26);image-rendering:pixelated;border:calc(var(--px)*1.2) solid #5c2400;border-radius:calc(var(--px)*3);background:#2c2a3e}
+.scbub{font-size:.8em;color:#8a4f24}
+.scword{font:400 calc(var(--px)*30)/1.05 Jua,sans-serif;color:#3a1e08;animation:popIn .3s cubic-bezier(.2,1.5,.4,1);word-break:keep-all}
+.scrom{font-size:1em;color:#7a6a8a}.sces{font:700 1.15em "Pixelify Sans";color:#2e6b3e}
+.scsay{margin-top:2%;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/btn.png) 4 fill stretch;background:none;color:#fff;font:700 .9em "Pixelify Sans";padding:1% 5%;cursor:pointer;text-shadow:0 1px #5c2400}
+.scnav{display:flex;align-items:center;gap:3%}
+.scnav button{border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/btn.png) 4 fill stretch;background:none;color:#fff;font:700 1em "Pixelify Sans";padding:1.5% 5%;cursor:pointer;text-shadow:0 1px #5c2400}
+.scnav button.go{border-image-source:url(assets/ui/wood/btng.png);text-shadow:0 1px #1f4a1a}.scnav button:disabled{opacity:.4}
+.scdots{flex:1;display:flex;justify-content:center;gap:4%}.scdots i{width:calc(var(--px)*3.5);height:calc(var(--px)*3.5);border-radius:50%;background:#d9a868}.scdots i.on{background:#5c2400}
 </style>
 </head>
 <body class="title">
@@ -471,6 +492,7 @@ body.full.inbattle .ctrls{display:none!important}
     <div id="shop" class="box" hidden><h2><img id="sface" src="assets/char/villager_face.png" alt=""><span id="stitle">상점 · Tienda</span> <span class="sc"><img src="assets/ui/coin.png" alt=""> <b id="scoins">0</b></span></h2><div id="slist"></div><p id="sdesc"></p></div>
     <div id="credits" class="ov" hidden><div class="roll"></div><p class="tap">A para seguir jugando</p></div>
     <div id="win" class="ov" hidden></div>
+    <div id="school" hidden></div>
     <div id="cc" hidden><div class="cch">✂️ 나의 모습 <small>Tu look</small></div><div class="ccin"><div class="ccpv"><canvas id="ccv" width="64" height="64"></canvas><p>Karol</p></div><div id="ccrows"></div></div><p class="m2help">▲▼ elegir · ◀▶ cambiar · A listo</p></div>
     <div id="lvup" hidden></div>
     <div id="reveal" class="ov" hidden><div class="card r1"><div class="shine"></div><img alt=""><b></b><small></small><em></em></div><p>A para seguir</p></div>
@@ -489,9 +511,9 @@ body.full.inbattle .ctrls{display:none!important}
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte y música: <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797886377"></script>
-<script src="js/data.js?v=1797886377"></script>
-<script src="js/maps.js?v=1797886377"></script>
-<script src="js/game.js?v=1797886377"></script>
+<script src="js/words.js?v=1797886514"></script>
+<script src="js/data.js?v=1797886514"></script>
+<script src="js/maps.js?v=1797886514"></script>
+<script src="js/game.js?v=1797886514"></script>
 </body>
 </html>

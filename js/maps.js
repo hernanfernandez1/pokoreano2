@@ -41,7 +41,7 @@ function building(z, tx, ty, piece, door, sign){
   const dx = tx + Math.floor(w/2) - 1;
   rect(z.PATH, dx, ty+h, 2, 2);
   for(const x of [dx, dx+1]) z.DOOR[x+','+(ty+h-1)] = door;
-  if(sign) z.SIGN[(dx-1)+','+(ty+h)] = sign;
+  if(sign){ z.SIGN[(dx-1)+','+(ty+h)] = sign; (z.labels=z.labels||[]).push({x:(tx+w/2)*T, y:ty*T+3, s:sign}); }
   return dx;
 }
 function sprinkle(z, ground, flowers, rate=.05, tuft=.1, extra=[], erate=0){
