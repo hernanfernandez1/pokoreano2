@@ -579,7 +579,7 @@ function useSkill(){ if(B?.phase!=='q'&&!(B&&B.phase==='res')) return; if(!S.par
   if(sk==='heal') B.hearts=Math.min(3,B.hearts+1); if(sk==='double') B.dbl=1; if(sk==='shield') B.shield=1;
   B.fx={n:'spark',t:0,on:'me'}; sfx('levelup'); toast(`¡${mateName(S.partner)}: ${SKILL[sk]}! (${SKILL_INFO[sk]})`); updBars(); const b=$('bskill'); if(b) b.textContent='🐾'+B.skill; }
 function updBars(){ $('ehp').style.width=(Math.max(0,B.hp)/B.max*100)+'%';
-  $('hearts').textContent='♥'.repeat(Math.max(0,B.hearts))+'♡'.repeat(Math.max(0,3-B.hearts));
+  $('hearts').innerHTML=heartsH(B.hearts,3);
   $('pitems').textContent=(!B.final&&S.items.potion?`🧪${S.items.potion}`:'')+(B.kind==='foe'||B.kind==='gym'&&!B.final?` ⚔️${WEAP().pow}`:'')+(B.streak>=2?` 🔥${B.streak}`:''); }
 function bmsg(h){ $('bmsg').innerHTML=h; $('bopts').innerHTML=''; }
 // ---------- micrófono: decí la palabra = golpe x2 (del Pokoreano original) ----------
@@ -753,6 +753,7 @@ let CH=null;
 function choose(html, opts, cb, cancel){ CH={opts, cb, cancel, sel:0}; mode='choose'; $('bpanel').hidden=false; $('bmsg').innerHTML=html;
   $('bopts').innerHTML=opts.map((t,i)=>`<button data-i="${i}">${esc(t)}</button>`).join('');
   $('bopts').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(!CH) return; CH.sel=+b.dataset.i; chooseA(); }); chooseSel(); }
+const heartsH=(n,m)=>Array.from({length:Math.max(m,n)},(_,i)=>`<img class="hrt" src="assets/ui/cf/i_heart${i<n?'':'0'}.png" alt="${i<n?'♥':'♡'}">`).join('');
 function chooseSel(){ $('bopts').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('sel',i===CH.sel)); }
 function chooseA(){ const c=CH; CH=null; $('bpanel').hidden=true; mode='world'; sfx('accept'); c.cb(c.sel); }
 function chooseB(){ const c=CH; if(c.cancel===false) return; CH=null; $('bpanel').hidden=true; mode='world'; sfx('cancel'); if(typeof c.cancel==='function') c.cancel(); }
@@ -1235,7 +1236,7 @@ function foeWords(n){ const st=Z.dun?.stars||1, pool=shuffle(WD().vocab.filter(w
   for(const w of pool){ const k=short(w[2]); if(seen.has(k)) continue; seen.add(k); out.push(w); if(out.length>=n) break; } return out; }
 function pickTarget(){ const alive=(Z.foes||[]); RT.target=alive.length?pick(alive).word:null; showTarget(); }
 function showTarget(){ const e=$('target'); if(!Z.dun){ e.hidden=true; return; } e.hidden=false;
-  const h='♥'.repeat(Math.max(0,RT.hp))+'♡'.repeat(Math.max(0,RT.max-RT.hp));
+  const h=heartsH(RT.hp,RT.max);
   e.innerHTML=`<span class="th">${h}</span>${RT.target?`<span>🎯 Golpeá: <b>«${esc(short(RT.target[2]))}»</b></span>`:`<span>${RT.cleared?'✨ ¡Mazmorra limpia!':'Sin monstruos a la vista'}</span>`}${S.partner?`<span class="tc2">🐾${RT.cd>0?Math.ceil(RT.cd):'B'}</span>`:''}`; }
 function floater(x,y,text,color='#fff'){ RT.fl.push({x,y,text,color,t:0}); }
 function hurt(c){ if(RT.inv>0) return; if(RT.shieldT>0){ RT.inv=.6; floater(P.px+8,P.py-6,'🛡️','#9fd8ff'); sfx('pop'); return; }
@@ -1439,9 +1440,9 @@ function zoneBanner(){ const e=$('zbanner'); e.innerHTML=`<b>${esc(Z.name[LG]||Z
 
 // ---------- menú nuevo: pantalla completa con pestañas de íconos ----------
 const MTABS = [
-  {id:'bag', ic:'🎒', im:'ui/bag.png', es:'Mochila'}, {id:'guardians', ic:'🐾', im:'mon/slime_face.png', es:'Guardianes'}, {id:'places', ic:'🗺️', im:'ui/map.png', es:'Mapa'}, {id:'quest', ic:'📜', es:'Misiones'},
-  {id:'school', ic:'📚', es:'Escuela'}, {id:'words', ic:'📖', im:'ui/dict.png', es:'Palabras'}, {id:'write', ic:'✍️', im:'weap/brush.png', es:'Escritura'}, {id:'cards', ic:'🃏', im:'ui/card.png', es:'Cartas'}, {id:'fish', ic:'🎣', es:'Peces'},
-  {id:'trophies', ic:'🏆', im:'ui/trophy.png', es:'Logros'}, {id:'tcard', ic:'🪪', es:'Tarjeta'}, {id:'settings', ic:'⚙️', es:'Ajustes'}];
+  {id:'bag', ic:'🎒', im:'ui/cf/i_bag.png', es:'Mochila'}, {id:'guardians', ic:'🐾', im:'ui/cf/i_guard.png', es:'Guardianes'}, {id:'places', ic:'🗺️', im:'ui/map.png', es:'Mapa'}, {id:'quest', ic:'📜', im:'ui/cf/i_quest.png', es:'Misiones'},
+  {id:'school', ic:'📚', im:'ui/cf/i_school.png', es:'Escuela'}, {id:'words', ic:'📖', im:'ui/cf/i_words.png', es:'Palabras'}, {id:'write', ic:'✍️', im:'weap/brush.png', es:'Escritura'}, {id:'cards', ic:'🃏', im:'ui/card.png', es:'Cartas'}, {id:'fish', ic:'🎣', im:'item/rod.png', es:'Peces'},
+  {id:'trophies', ic:'🏆', im:'ui/cf/i_trophy.png', es:'Logros'}, {id:'tcard', ic:'🪪', im:'ui/cf/i_crown.png', es:'Tarjeta'}, {id:'settings', ic:'⚙️', im:'ui/cf/i_gear.png', es:'Ajustes'}];
 let mt=0, ms=0;
 function openMenu2(tabId){ if(tabId) mt=Math.max(0,MTABS.findIndex(t=>t.id===tabId)); mode='menu2'; ms=0; sfx('accept'); $('m2').hidden=false; $('hotbar').hidden=true; renderM2(); }
 function closeM2(){ $('m2').hidden=true; mode='world'; sfx('cancel'); updHud(); showHotbar(); }
@@ -1456,15 +1457,15 @@ function m2Rows(id){
   if(id==='trophies') return ACH.map(a=>({t:`${S.ach[a.id]?'🏆':'⬜'} ${a.es}`, n:a.coins+' 💰'}));
   if(id==='words') return wordRows().map(w=>({t:`${w[0]} · ${w[2]}`, sub:w[1], say:w[0], again:wrong().includes(w[0])}));
   return null; }
-function renderM2(){ const T0=MTABS[mt]; { const sb=$('m2snd'); if(sb){ sb.textContent=S.mute?'🔇':'🔊'; sb.onclick=()=>{ press('select'); renderM2(); }; } }
-  $('m2tabs').innerHTML=MTABS.map((t,i)=>`<button class="${i===mt?'on':''}" data-i="${i}" aria-label="${t.es}">${t.im?`<img src="assets/${t.im}" alt="">`:t.ic}</button>`).join('');
+function renderM2(){ const T0=MTABS[mt]; { const sb=$('m2snd'); if(sb){ sb.innerHTML=`<img src="assets/ui/cf/i_${S.mute?'mute':'snd'}.png" alt="">`; sb.onclick=()=>{ press('select'); renderM2(); }; } }
+  $('m2tabs').innerHTML=MTABS.map((t,i)=>`<button class="${i===mt?'on':''}" data-i="${i}" aria-label="${t.es}">${t.im?`<img src="assets/${t.im}" alt="">`:t.ic}<em>${t.es}</em></button>`).join('');
   $('m2tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ mt=+b.dataset.i; ms=0; sfx('move'); renderM2(); });
   { const bar=$('m2tabs'), on=bar.querySelector('.on'); if(on){ const l=on.offsetLeft-bar.offsetLeft; if(l<bar.scrollLeft||l+on.offsetWidth>bar.scrollLeft+bar.clientWidth) bar.scrollLeft=l-30; } }
-  $('m2title').innerHTML=`${T0.ic} <b>${esc(UIW[T0.id]?uw(T0.id):T0.es)}</b> <span>${esc(T0.es)}</span>`;
+  $('m2title').innerHTML=`<b>${esc(UIW[T0.id]?uw(T0.id):T0.es)}</b>${UIW[T0.id]&&uw(T0.id)!==T0.es?` <span>${esc(T0.es)}</span>`:''}`;
   const body=$('m2body'), info=$('m2info'); info.textContent=''; body.className='';
   if(T0.id==='guardians'||T0.id==='cards'||T0.id==='fish'){ const list=T0.id==='guardians'?MON.map(m=>({...m,img:'mon/'+m.id+'_face.png'})):T0.id==='cards'?CARDS:FISH.map(f=>({...f,img:'item/'+f.id+'.png'}));
     ms=Math.min(ms,list.length-1); const has=x=>T0.id==='guardians'?S.caught.includes(x.id):T0.id==='cards'?!!S.cards[x.id]:!!S.fishdex[x.id];
-    body.className='g'; body.innerHTML=`<div class="m2grid">${list.map((x,i)=>`<div class="${has(x)?'':'no'} ${i===ms?'sel':''} ${T0.id==='cards'?'rr'+x.r:''} ${T0.id==='guardians'&&S.partner===x.id?'mate':''}"><img src="assets/${x.img}" alt=""></div>`).join('')}</div>`;
+    body.className='g'; body.innerHTML=`<div class="m2dex"><span>${list.filter(has).length}/${list.length}</span><i><u style="width:${100*list.filter(has).length/list.length}%"></u></i></div><div class="m2grid">${list.map((x,i)=>`<div class="${has(x)?'':'no'} ${i===ms?'sel':''} ${T0.id==='cards'?'rr'+x.r:''} ${T0.id==='guardians'&&S.partner===x.id?'mate':''}">${/^mon\/.*_face/.test(x.img)?`<i class="mf" style="background-image:url(assets/${x.img.replace('_face','')})"></i>`:`<img src="assets/${x.img}" alt="">`}</div>`).join('')}</div>`;
     body.querySelectorAll('.m2grid div').forEach((d,i)=>d.onclick=()=>{ if(ms===i) m2A(); else { ms=i; sfx('move'); renderM2(); } }); keepVisible(body,body.querySelector('.sel'));
     const x=list[ms], h=has(x);
     if(T0.id==='guardians') info.innerHTML=h?`${S.partner===x.id?'🐾 ':''}<b>${esc(mateName(x.id))}</b> ${esc(pr(x))} · ${esc(x.es)} · Nv.${glv(x.id).lv} · ${SKILL[SKILL_OF[x.id]]} · <u>A: ${S.partner===x.id?'que descanse':'compañero'}</u>`:`??? · vive en el ${ZN(x.zone)}${x.night?' (de noche)':''}`;
