@@ -24,8 +24,9 @@ WEAPONS.forEach(w => SRC['w_'+w.id]='weap/'+w.id+'.png');
 FOES.forEach(f => SRC['foe_'+f.id]='foe/'+f.id+'.png');
 ['slash','cutx','claw','spark','orb'].forEach(n => SRC['fx_'+n]='fx/'+n+'.png'); SRC.arrow='weap/arrow.png'; SRC.bigchest='deco/bigchest.png';
 FURN.forEach(f => SRC['f_'+f.id]='furn/'+f.id+'.png');
-['h_home','h_lime','h_shop','h_fish','h_church','h_green','grass','gm1','gm2','gm3','gm4','path','pathdeco','water','wateranim','cobble','farm','fence','oak','oakbig','spruce','birch','fruit','tuft1','tuft2','tuft3','fl1','fl2','fl3','fl4','fl5','fl6','fl7','fl8'].forEach(n => SRC['cf_'+n]='cf/'+n+'.png');
-const face = n => 'assets/char/'+n+'_face.png';
+['n_bruno','n_katy','n_chloe','n_bob','n_buba','n_fin','n_jack','n_mike','a_chicken','a_duck','a_cow','a_pig','a_sheep','d_scare','d_bench','d_hay','d_trough','d_barrel','d_well','d_lamp','d_sign','d_flower','d_decor','d_wfence','d_hive','h_home','h_lime','h_shop','h_fish','h_church','h_green','grass','gm1','gm2','gm3','gm4','path','pathdeco','water','wateranim','cobble','farm','fence','oak','oakbig','spruce','birch','fruit','tuft1','tuft2','tuft3','fl1','fl2','fl3','fl4','fl5','fl6','fl7','fl8'].forEach(n => SRC['cf_'+n]='cf/'+n+'.png');
+const CFACE={};
+const face = n => { if(n&&n.startsWith('cf_n_')){ if(CFACE[n]) return CFACE[n]; const im=IMG[n]; if(!im) return 'assets/char/villager_face.png'; const c=document.createElement('canvas'); c.width=c.height=20; const q=c.getContext('2d'); q.fillStyle='#e9c48a'; q.fillRect(0,0,20,20); q.drawImage(im,22,14,20,20,0,2,20,20); return CFACE[n]=c.toDataURL(); } return 'assets/char/'+n+'_face.png'; };
 let KAROL = 'assets/char/karol_faceset.png';
 
 // ---------- estado guardado ----------
@@ -226,6 +227,8 @@ function drawChar(c, cx, cy){
   const img=c.mate?1:IMG[c.sheet]; if(!img) return;
   if(c.mate){ const im=mateSheet(c.mon); if(!im) return; const col={d:0,u:1,l:2,r:3}[c.dir]||0, fr=Math.floor(anim*(c.mv?8:3))%4, x0=Math.round(c.px-cx), y0=Math.round(c.py-cy)-2+(c.mv?0:Math.round(Math.sin(anim*3)));
     X.fillStyle='rgba(0,0,0,.2)'; X.fillRect(x0+3,Math.round(c.py-cy)+13,10,2); X.drawImage(im,col*16,fr*16,16,16,x0,y0,16,16); return; }
+  if(c.animal&&IMG['cf_a_'+c.sheet]&&useCF(Z)){ const im=IMG['cf_a_'+c.sheet], ch=c.sheet==='chicken'||c.sheet==='duck', row=c.mv?(ch?1:4):(ch?0:1), n=c.mv?(ch?6:8):2, fr=Math.floor(anim*(c.mv?8:2))%n, x0=Math.round(c.px-cx-8), y0=Math.round(c.py-cy-14);
+    if(c.flip){ X.save(); X.translate(x0+32,y0); X.scale(-1,1); X.drawImage(im,fr*32,row*32,32,32,0,0,32,32); X.restore(); } else X.drawImage(im,fr*32,row*32,32,32,x0,y0,32,32); return; }
   if(c.animal||c.pet){ const fw=img.width/2, fh=img.height, fr=(c.mv?Math.floor(anim*6):Math.floor(anim*1.5))%2;
     const x0=Math.round(c.px-cx+(16-fw)/2), y0=Math.round(c.py-cy+(16-fh));
     X.fillStyle='rgba(0,0,0,.2)'; X.fillRect(x0+3,y0+fh-3,fw-6,2);
@@ -233,6 +236,8 @@ function drawChar(c, cx, cy){
     else X.drawImage(img,fr*fw,0,fw,fh,x0,y0,fw,fh);
     if(c.pet&&c.love>0) X.drawImage(IMG.heart,x0+1,y0-13);
     return; }
+  if(c.cf){ const r0={d:0,l:1,r:1,u:2}[c.dir]||0, row=(c.mv?3:0)+r0, fr=Math.floor(anim*(c.mv?10:5))%6, x0=Math.round(c.px-cx-24), y0=Math.round(c.py-cy-34);
+    if(c.dir==='l'){ X.save(); X.translate(x0+64,y0); X.scale(-1,1); X.drawImage(img,fr*64,row*64,64,64,0,0,64,64); X.restore(); } else X.drawImage(img,fr*64,row*64,64,64,x0,y0,64,64); return; }
   const col={d:0,u:1,l:2,r:3}[c.dir], rows=img.height/16, fr=(c===P&&RT.swing>0&&Z.dun&&rows>4)?4:c.mv?Math.floor(anim*8)%4%rows:0;
   const x0=Math.round(c.px-cx), y0=Math.round(c.py-cy)-3;
   X.fillStyle='rgba(0,0,0,.22)'; X.fillRect(x0+3,y0+15,10,3);
@@ -283,6 +288,7 @@ function drawWorld(){
       if((o.img==='nature'||o.img==='natureA')&&o.s[2]===32&&o.s[3]===32&&o.s[1]===0&&useCF(Z)){ cfTree(o,cx,cy,wind); return; }
       if((o.img==='nature'||o.img==='natureA')&&o.s[2]===32&&o.s[3]===32&&!Z.indoor){ const ph=anim*1.4+o.x*.11+o.y*.07, sw=Math.round(Math.sin(ph)*wind), sw2=Math.round(Math.sin(ph-.6)*wind*.5), im=IMG[o.img];
         X.drawImage(im,o.s[0],o.s[1]+22,32,10,o.x-cx,o.y-cy+22,32,10); X.drawImage(im,o.s[0],o.s[1]+12,32,10,o.x-cx+sw2,o.y-cy+12,32,10); X.drawImage(im,o.s[0],o.s[1],32,12,o.x-cx+sw,o.y-cy,32,12); return; }
+      if(!IMG[o.img]) return;
       if(o.bld&&useCF(Z)&&cfBuilding(o,cx,cy)) return;
       if(o.img==='house'&&o.s[1]===80&&o.s[2]===48&&useCF(Z)) return;
       X.drawImage(IMG[o.img],o.s[0]+fx,o.s[1],o.s[2],o.s[3],o.x-cx,o.y-cy,o.s[2],o.s[3]); }})),
@@ -546,7 +552,7 @@ function battleA(){
     ask(); return; }
   if(['cap','won','beat'].includes(B.phase)&&!B.winShown){ B.winShown=1; showWin(); return; } $('win').hidden=true;
   if(['cap','flee','lose','won','beat'].includes(B.phase)){ const lose=B.phase==='lose', won=B.phase==='won', g=B.g, B_id=B.id; endBattle();
-    if(lose){ if(Z.dun) goZone(Z.id,15,21); else goZone('village',6,9); }
+    if(lose){ if(Z.dun) goZone(Z.id,15,21); else goZone('village',4,7); }
     else if(won) talk([line(g.leader+' · '+g.leaderEs,'assets/boss/'+g.boss+'_face.png',g.win)], B_id==='g4'?credits:null); }
 }
 function battleB(){ if(B.phase!=='q') return;
@@ -1043,7 +1049,7 @@ function bagUse(){ const x=pocketItems(POCKETS[pocket].id)[msel]; if(!x?.act){ r
 // ---------- mapa del mundo ----------
 const WMAP=[[null,'forest','cave'],['market','village','lake'],[null,'beach',null]];
 const ARRIVE={village:[15,12], forest:[16,12], lake:[5,11], beach:[15,6], cave:[2,9], market:[28,11]};
-const SPOTS={market:[[5,8,'shop']], village:[[25,8,'g1'],[5,8,'home'],[19,8,'shop']], forest:[[15,5,'g2']], lake:[[7,6,'g3']], cave:[[27,4,'g4']], beach:[]};
+const SPOTS={market:[[5,8,'shop']], village:[[25,6,'g1'],[4,6,'home'],[18,6,'shop']], forest:[[15,5,'g2']], lake:[[7,6,'g3']], cave:[[27,4,'g4']], beach:[]};
 let mapSel=[1,1];
 function openMap(){ $('pause').hidden=true; mode='map'; const z=Z.dun||Z.indoor?(Z.dun?Z.dun.from:'village'):Z.id;
   for(let r=0;r<3;r++) for(let c=0;c<3;c++) if(WMAP[r][c]===z) mapSel=[r,c];
@@ -1406,6 +1412,9 @@ function drawProp(p,cx,cy){ const x=p.x*T-cx, y=p.y*T-cy;
     X.fillStyle='#4a2810'; X.fillRect(x-2,ay,W+4,12); for(let i=0;i<W+2;i+=6){ X.fillStyle=cols[(i/6)%2]; X.fillRect(x-1+i,ay+1,6,9); }
     for(let i=0;i<W+2;i+=6){ X.fillStyle=cols[(i/6)%2]; X.fillRect(x-1+i,ay+10,6,2); X.fillRect(x+i,ay+12,4,1); }
     X.fillStyle='rgba(255,255,255,.3)'; X.fillRect(x-1,ay+1,W+2,1); return; }
+  if(useCF(Z)&&IMG.cf_d_lamp&&p.k==='lamp'){ X.drawImage(IMG.cf_d_lamp,(Math.floor(anim*6)%6)*16,0,16,48,x,y-32,16,48); return; }
+  if(useCF(Z)&&IMG.cf_d_scare&&p.k==='scare'){ X.drawImage(IMG.cf_d_scare,64,0,32,32,x-8,y-16,32,32); return; }
+  if(useCF(Z)&&IMG.cf_d_hay&&p.k==='hay'){ X.drawImage(IMG.cf_d_hay,0,0,16,16,x,y,16,16); return; }
   if(p.k==='lamp'){ X.fillStyle='rgba(0,0,0,.2)'; X.fillRect(x+4,y+13,8,3); X.fillStyle='#3a2a2a'; X.fillRect(x+6,y-10,4,25); X.fillStyle='#5a5470'; X.fillRect(x+7,y-9,2,23);
     X.fillStyle='#3a2a2a'; X.fillRect(x+3,y-17,10,9); const on=isNight()||WX()==='rain'||Z.dark; X.fillStyle=on?'#ffe08a':'#cfd8e8'; X.fillRect(x+4,y-16,8,7); if(on){ X.fillStyle='#fff7d0'; X.fillRect(x+6,y-14,4,3); } X.fillStyle='#3a2a2a'; X.fillRect(x+2,y-19,12,3); return; }
   const im=IMG[p.k]; if(!im) return; X.drawImage(im,x,y+16-im.height);

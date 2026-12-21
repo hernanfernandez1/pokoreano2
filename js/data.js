@@ -360,7 +360,7 @@ const EVOLVE_AT = 5;
 // ---------- Mazmorras de los gimnasios ----------
 // cada gimnasio es una mazmorra con monstruos, un cofre grande y el líder al fondo
 const DUNGEONS = {
-  dg1:{gym:'g1', from:'village', back:[25,9], name:{ko:'한글 던전', en:'Sounds Dungeon', es:'Mazmorra 1'}, seed:101, wall:['#3b2a22','#5a4030','#7a5a40'], floor:['#b98a5c','#a87a4e','#c99a6a'], foes:['skeleton','demongreen'], chest:'sword', stars:1, puzzle:'plates'},
+  dg1:{gym:'g1', from:'village', back:[25,7], name:{ko:'한글 던전', en:'Sounds Dungeon', es:'Mazmorra 1'}, seed:101, wall:['#3b2a22','#5a4030','#7a5a40'], floor:['#b98a5c','#a87a4e','#c99a6a'], foes:['skeleton','demongreen'], chest:'sword', stars:1, puzzle:'plates'},
   dg2:{gym:'g2', from:'forest',  back:[15,6],  name:{ko:'숫자 던전', en:'Number Dungeon', es:'Mazmorra 2'}, seed:202, wall:['#1f3328','#2f4d3a','#4a6a50'], floor:['#7a9a6a','#6a8a5a','#8aaa7a'], foes:['demongreen','skeletondemon'], chest:'wand', stars:2, puzzle:'words'},
   dg3:{gym:'g3', from:'lake',    back:[7,7],   name:{ko:'말 던전', en:'Word Dungeon', es:'Mazmorra 3'}, seed:303, wall:['#1c2a44','#2c4066','#45608a'], floor:['#7a9ac0','#6a8ab0','#8aaad0'], foes:['skeletondemon','demonred'], chest:'katana', stars:3, puzzle:'ice'}
 };

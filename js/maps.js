@@ -61,10 +61,11 @@ function chest(z, id, tx, ty){ z.chests.push({id, tx, ty}); z.SOLID[ty][tx]=1; }
 function animal(z, sheet, tx, ty, snd, name){ z.animals.push({sheet, tx, ty, px:tx*T, py:ty*T, hx:tx, hy:ty, mv:0, t:Math.random()*2, flip:0, snd, name, animal:1, dir:'d'}); }
 const SND = {
   cat:{ko:['야옹!','yaong!','¡Miau!'], en:['Meow!','miáu!','¡Miau!']}, chicken:{ko:['꼬꼬댁!','kkokkodaek!','¡Cocoricó!'], en:['Cluck cluck!','klak klak!','¡Coc coc!']},
+  duck:{ko:['꽥꽥!','kkwaekkkwaek!','¡Cuac cuac!'], en:['Quack!','kuak!','¡Cuac!']}, sheep:{ko:['메에!','mee!','¡Beee!'], en:['Baa!','baa!','¡Beee!']},
   cow:{ko:['음메!','eumme!','¡Muuu!'], en:['Moo!','mu!','¡Muuu!']}, pig:{ko:['꿀꿀!','kkulkkul!','¡Oink oink!'], en:['Oink oink!','oink oink!','¡Oink oink!']},
   horse:{ko:['히힝!','hihing!','¡Iiiih!'], en:['Neigh!','nei!','¡Iiiih!']}
 };
-const ANAME = {cat:{ko:'고양이',en:'Cat',es:'Gato'}, chicken:{ko:'닭',en:'Chicken',es:'Gallina'}, cow:{ko:'소',en:'Cow',es:'Vaca'}, pig:{ko:'돼지',en:'Pig',es:'Chancho'}, horse:{ko:'말',en:'Horse',es:'Caballo'}};
+const ANAME = {cat:{ko:'고양이',en:'Cat',es:'Gato'}, chicken:{ko:'닭',en:'Chicken',es:'Gallina'}, cow:{ko:'소',en:'Cow',es:'Vaca'}, pig:{ko:'돼지',en:'Pig',es:'Chancho'}, horse:{ko:'말',en:'Horse',es:'Caballo'}, duck:{ko:'오리',en:'Duck',es:'Pato'}, sheep:{ko:'양',en:'Sheep',es:'Oveja'}};
 const ani = (z,k,x,y) => animal(z,k,x,y,SND[k],ANAME[k]);
 
 const FLOWERS = [[0,176],[16,176],[32,176],[48,176],[96,176],[0,176],[96,176]];
@@ -75,42 +76,68 @@ const ZONES = {};
 
 // ---------------- Pueblo ----------------
 (() => {
+  // Pueblo Brote — rediseñado al estilo Cute Fantasy
   const z = makeZone('village', {name:{ko:'새싹 마을', en:'Sprout Town', es:'Pueblo Brote'}, ground:'light', music:'village', fx:'petals', seed:7,
-    links:{n:'forest', e:'lake', w:'market'}});
-  rect(z.PATH,0,11,32,2); rect(z.PATH,15,0,2,24);
-  border(z, ['treeRound','treePine','treeCherry','treeLime'], {n:[14,16], e:[11], w:[11], s:[14,16]});
-  building(z, 4, 6, 'houseOrange', {type:'home'}, {ko:['카롤의 집','karol-ui jip','Casa de Karol: descansar y guardar.'], en:["Karol's house",'károls jaus','Casa de Karol: descansar y guardar.']});
-  building(z, 10,6, 'houseBeige', {type:'furniture'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
-  building(z, 19,6, 'shop', {type:'shop'}, {ko:['상점','sangjeom','Tienda: pociones, semillas, ropa y mascotas.'], en:['Shop','shop','Tienda: pociones, semillas, ropa y mascotas.']});
-  const gd = building(z, 24,6, 'houseRed', {type:'dungeon', dg:'dg1'}, {ko:['한글 체육관','hangeul cheyukgwan','Gimnasio 1. Líder: Capitán Mapache.'], en:['Sounds Gym','sáunds yim','Gimnasio 1. Líder: Capitán Mapache.']});
-  stamp(z,'house',PIECE.dojo,(gd)*T,5*T+4,null,{over:1});
-  [[8,3],[13,3],[19,2],[22,3],[27,2],[25,14],[11,21],[20,21],[3,21],[27,21]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry','treeLime']));
-  rect(z.TALL,4,16,9,3,1); rect(z.TALL,19,15,9,5,2); rect(z.TALL,13,17,2,3,4); rect(z.TALL,17,17,2,3,4); rect(z.TALL,8,17,3,2,4); rect(z.TALL,23,16,3,2,1);
-  rect(z.WATER,2,2,4,3); z.lilies=[[3,3],[4,2],[5,3]]; flag(z,23,8); flag(z,28,8); flag(z,18,8,'flagb');
-  rect(z.PLOT,3,13,5,2); fence(z,2,13,8,3,['2,13','9,13']); for(let i=3;i<9;i++){ z.FENCE[13][i]=0; z.SOLID[13][i]=0; } prop(z,'scare',8,13);
-  fence(z,5,19,7,4); prop(z,'lamp',7,10); prop(z,'lamp',22,10); prop(z,'lamp',14,13); prop(z,'lamp',17,13); prop(z,'mail',7,9); prop(z,'hay',10,20);
-  furnStamp(z,'barrel',22,9,1,1); furnStamp(z,'apples',18,9,1,1); furnStamp(z,'jars',2,9,2,1);
-  stamp(z,'house',[48,48,16,16],14*T,9*T,[14,9,1,1]); z.BOARD='14,9';
-  z.GACHA='17,9'; z.SOLID[9][17]=1;
-  chest(z,'v1',2,19); chest(z,'v2',29,4);
-  bushes(z, [[29,9],[2,14],[29,14],[7,2],[12,2]]);
+    links:{n:'forest', e:'lake', w:'market', s:'beach'}});
+  z.STONE=grid(0);
+  const S_=(o,sx,sy,sw,sh,tx,ty,sol,extra={})=>stamp(z,o,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol,extra);
+  // caminos con curvas
+  rect(z.PATH,15,0,2,9); rect(z.PATH,14,8,4,1);
+  rect(z.PATH,0,11,6,2); rect(z.PATH,5,10,3,3); rect(z.PATH,7,11,5,2); rect(z.PATH,20,11,6,2); rect(z.PATH,25,10,3,3); rect(z.PATH,27,11,5,2);
+  rect(z.PATH,15,14,2,10); rect(z.PATH,14,22,4,2);
+  rect(z.STONE,11,9,10,5); rect(z.STONE,12,8,8,1); rect(z.STONE,12,14,8,1);
+  border(z, ['treeRound','treePine','treeLime','treeRound'], {n:[14,16], e:[11], w:[11], s:[14,16]});
+  // casas (puertas en la fila 6, entradas en filas 7-8)
+  building(z, 3, 4, 'houseOrange', {type:'home'}, {ko:['카롤의 집','karol-ui jip','Casa de Karol: descansar y guardar.'], en:["Karol's house",'károls jaus','Casa de Karol: descansar y guardar.']});
+  building(z, 9, 4, 'houseBeige', {type:'furniture'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
+  building(z, 18,4, 'shop', {type:'shop'}, {ko:['상점','sangjeom','Tienda: pociones, semillas, ropa y mascotas.'], en:['Shop','shop','Tienda: pociones, semillas, ropa y mascotas.']});
+  building(z, 24,4, 'houseRed', {type:'dungeon', dg:'dg1'}, {ko:['한글 체육관','hangeul cheyukgwan','Gimnasio 1. Líder: Capitán Mapache.'], en:['Sounds Gym','sáunds yim','Gimnasio 1. Líder: Capitán Mapache.']});
+  rect(z.PATH,4,7,2,4); rect(z.PATH,10,7,2,2); rect(z.PATH,18,7,2,2); rect(z.PATH,25,7,2,4);
+  // plaza: pozo, tablón, máquina, bancos, faroles
+  S_('cf_d_well',0,0,32,48,15,10,[15,10,2,1]);
+  S_('cf_d_sign',48,16,16,32,12,9,[12,9,1,1]); z.BOARD='12,9';
+  z.GACHA='19,9'; z.SOLID[9][19]=1;
+  S_('cf_d_bench',32,0,32,32,12,13,[12,13,2,1]); S_('cf_d_bench',32,0,32,32,18,13,[18,13,2,1]);
+  prop(z,'lamp',11,9); prop(z,'lamp',20,9); prop(z,'lamp',11,13); prop(z,'lamp',20,13);
+  prop(z,'mail',6,7);
+  // huerta con cerco blanco, espantapájaros y carteles
+  rect(z.PLOT,2,15,7,3); fence(z,1,14,9,5,['5,14','5,18']); prop(z,'scare',9,13);
+  S_('cf_d_sign',0,16,16,32,10,15,[10,15,1,1]);
+  S_('cf_d_barrel',0,32,16,32,1,13,[1,13,1,1]); S_('cf_d_barrel',16,32,16,32,2,13,[2,13,1,1]);
+  // laguito con plantas
+  rect(z.WATER,11,17,4,3); z.lilies=[[12,18],[13,17],[14,19]];
+  S_('cf_d_decor',112,368,16,16,10,18,null); S_('cf_d_decor',128,384,16,16,11,20,null);
+  // corral con animales
+  fence(z,19,15,10,6,['23,15']);
+  S_('cf_d_hay',16,0,32,16,26,16,[26,16,2,1]); S_('cf_d_hay',0,0,16,16,27,19,[27,19,1,1]); S_('cf_d_trough',16,0,32,16,20,19,[20,19,2,1]);
+  S_('cf_d_hive',0,0,16,16,29,13,[29,13,1,1]); S_('cf_d_hive',0,0,16,16,30,13,[30,13,1,1]);
+  ani(z,'chicken',21,16); ani(z,'chicken',24,17); ani(z,'duck',22,18); ani(z,'cow',25,18); ani(z,'pig',21,17); ani(z,'sheep',26,17);
+  // macetas y barriles junto a las casas
+  S_('cf_d_barrel',48,32,16,32,8,7,[8,7,1,1]); S_('cf_d_barrel',64,32,16,32,2,7,[2,7,1,1]);
+  S_('cf_d_barrel',80,32,16,32,22,7,[22,7,1,1]); S_('cf_d_barrel',16,0,16,32,13,7,[13,7,1,1]);
+  // pasto alto (guardianes)
+  rect(z.TALL,1,20,9,3,1); rect(z.TALL,19,21,10,2,2); rect(z.TALL,26,1,5,2,4); rect(z.TALL,10,21,3,2,4);
+  // árboles sueltos
+  [[7,1],[12,1],[21,1],[29,8],[1,8],[22,13],[8,21],[12,15],[29,20],[17,19]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry','treeLime']));
+  chest(z,'v1',1,21); chest(z,'v2',30,3);
+  bushes(z, [[9,9],[22,9],[2,12],[29,12],[14,20],[13,3]]);
   sprinkle(z,'light',FLOWERS,.07,.1,ROCKS,.03);
-  npc(z,{name:{ko:'할머니',en:'Grandma Sun',es:'Abuela Sun'}, sheet:'oldwoman', face:'oldwoman', tx:9, ty:12, quest:1, lines:{
+  npc(z,{name:{ko:'할머니',en:'Grandma Sun',es:'Abuela Sun'}, sheet:'cf_n_jack', face:'cf_n_jack', cf:1, tx:9, ty:12, quest:1, lines:{
     ko:[['안녕하세요, 카롤!','annyeonghaseyo, karol!','¡Hola, Karol!'],['풀숲에 수호신이 살아요.','pulsupe suhosini sarayo.','En la hierba alta viven los guardianes.'],['조심하세요!','josimhaseyo!','¡Tené cuidado!']],
     en:[['Hello, Karol!','jelóu, károl!','¡Hola, Karol!'],['Guardians live in the tall grass.','gár-di-ans liv in de tol gras.','En la hierba alta viven los guardianes.'],['Be careful!','bi kér-ful!','¡Tené cuidado!']]}});
-  npc(z,{name:{ko:'민준',en:'Minjun',es:'Minjun'}, sheet:'boy', face:'boy', tx:22, ty:11, lines:{
+  npc(z,{name:{ko:'민준',en:'Minjun',es:'Minjun'}, sheet:'cf_n_bob', face:'cf_n_bob', cf:1, tx:22, ty:12, lines:{
     ko:[['같이 놀자!','gachi nolja!','¡Juguemos juntos!'],['나는 고양이를 좋아해.','naneun goyangireul joahae.','Me gustan los gatos.'],['뽑기 기계 해 봤어?','ppopgi gigye hae bwasseo?','¿Probaste la máquina de cartas?']],
     en:[["Let's play together!",'lets plei tu-gué-der!','¡Juguemos juntos!'],['I like cats.','ai laik kats.','Me gustan los gatos.'],['Did you try the card machine?','did iú trai de kard ma-shín?','¿Probaste la máquina de cartas?']]}});
-  npc(z,{name:{ko:'스님',en:'Monk',es:'Monje'}, sheet:'monk', face:'monk', tx:16, ty:19, lines:{
+  npc(z,{name:{ko:'스님',en:'Monk',es:'Monje'}, sheet:'cf_n_bruno', face:'cf_n_bruno', cf:1, tx:16, ty:18, lines:{
     ko:[['천천히 배우세요.','cheoncheonhi baeuseyo.','Aprendé despacio.'],['매일 조금씩.','maeil jogeumssik.','Un poquito cada día.']],
     en:[['Learn slowly.','lern slóu-li.','Aprendé despacio.'],['A little every day.','a lí-tel é-vri dei.','Un poquito cada día.']]}});
-  npc(z,{name:{ko:'지우',en:'Jiwoo',es:'Jiwoo'}, sheet:'woman', face:'woman', tx:18, ty:10, lines:{
+  npc(z,{name:{ko:'지우',en:'Jiwoo',es:'Jiwoo'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, tx:18, ty:11, lines:{
     ko:[['안녕! 나는 지우야.','annyeong! naneun jiuya.','¡Hola! Soy Jiwoo.'],['북쪽에 숲이 있어요.','bukjjoge supi isseoyo.','Al norte hay un bosque.'],['동쪽에는 호수가 있어요.','dongjjogeneun hosuga isseoyo.','Y al este hay un lago.']],
     en:[["Hi! I'm Jiwoo.",'jai! aim yíu!','¡Hola! Soy Jiwoo.'],['There is a forest to the north.','der is a fó-rest tu de norz.','Al norte hay un bosque.'],['And there is a lake to the east.','and der is a leik tu di ist.','Y al este hay un lago.']]}});
-  npc(z,{name:{ko:'선생님',en:'Teacher Mi',es:'Maestra Mi'}, sheet:'master', face:'master', tx:13, ty:10, still:1, teacher:1, lines:{ko:[],en:[]}});
-  ani(z,'cat',13,9); ani(z,'chicken',11,14); ani(z,'chicken',12,13); ani(z,'cow',7,20); ani(z,'pig',9,21); ani(z,'chicken',23,13);
-  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.PLOT[y][x]||z.FENCE[y][x]){ z.DECO[y][x]=null; z.TALL[y][x]=0; }
-  z.OBJ=z.OBJ.filter(o=>!(o.s[2]<=16&&o.s[3]<=32&&(z.PLOT[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.FENCE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
+  npc(z,{name:{ko:'선생님',en:'Teacher Mi',es:'Maestra Mi'}, sheet:'cf_n_katy', face:'cf_n_katy', cf:1, tx:14, ty:9, still:1, teacher:1, lines:{ko:[],en:[]}});
+  ani(z,'cat',17,12);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.PLOT[y][x]||z.FENCE[y][x]||z.STONE[y][x]){ z.DECO[y][x]=null; z.TALL[y][x]=0; }
+  z.OBJ=z.OBJ.filter(o=>!(o.s[2]<=16&&o.s[3]<=32&&o.img==='nature'&&(z.PLOT[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.FENCE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.STONE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.PATH[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
   ZONES.village = z;
 })();
 
@@ -172,7 +199,7 @@ const ZONES = {};
 // ---------------- Cuarto de Karol (adentro de su casa) ----------------
 (() => {
   const z = makeZone('home', {name:{ko:'카롤의 방', en:"Karol's room", es:'Cuarto de Karol'}, ground:'light', music:'shop', indoor:1, cw:12, ch:9, seed:3});
-  z.EXIT = {xs:[5,6], y:8, to:'village', tx:5, ty:9};
+  z.EXIT = {xs:[5,6], y:8, to:'village', tx:4, ty:7};
   z.baseSolid = () => { for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) z.SOLID[y][x] = (x>=z.cw||y>=z.ch||y<2) ? 1 : 0; };
   z.baseSolid();
   ZONES.home = z;
