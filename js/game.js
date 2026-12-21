@@ -1365,7 +1365,7 @@ document.querySelectorAll('[data-k]').forEach(b=>{ const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{ e.preventDefault(); b.classList.add('down'); b.setPointerCapture?.(e.pointerId); if(D[k]) held[k]=1; press(k); });
   const up=()=>{ b.classList.remove('down'); if(D[k]) held[k]=0; }; b.addEventListener('pointerup',up); b.addEventListener('pointercancel',up); b.addEventListener('lostpointercapture',up); });
 // ---------- joystick analógico ----------
-function applyCtrl(){ const j=S.ctrl==='joy'; $('joy').hidden=!j; document.querySelector('.dpad').hidden=j; }
+function applyCtrl(){ const j=S.ctrl==='joy'; $('joy').hidden=!j; document.querySelector('.dpad').hidden=j; document.body.classList.toggle('joyon',j); }
 { const joy=$('joy'), knob=$('knob'); let cur=null, rep_=null, pid=null;
   const setDir=d=>{ if(d===cur) return; if(cur) held[cur]=0; clearInterval(rep_); cur=d;
     if(d){ held[d]=1; press(d); rep_=setInterval(()=>{ if(cur&&mode!=='world') press(cur); },230); } };
@@ -1374,8 +1374,12 @@ function applyCtrl(){ const j=S.ctrl==='joy'; $('joy').hidden=!j; document.query
     knob.style.transform=`translate(${dx}px,${dy}px)`; setDir(dist<r.width*.14?null:Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); };
   joy.addEventListener('pointerdown',e=>{ e.preventDefault(); pid=e.pointerId; joy.setPointerCapture?.(pid); joy.classList.add('active'); move(e); });
   joy.addEventListener('pointermove',e=>{ if(e.pointerId===pid) move(e); });
-  const end=()=>{ pid=null; joy.classList.remove('active'); knob.style.transform=''; setDir(null); };
-  joy.addEventListener('pointerup',end); joy.addEventListener('pointercancel',end); joy.addEventListener('lostpointercapture',end); }
+  const end=()=>{ pid=null; joy.classList.remove('active','fl'); joy.style.left=''; joy.style.top=''; knob.style.transform=''; setDir(null); };
+  joy.addEventListener('pointerup',end); joy.addEventListener('pointercancel',end); joy.addEventListener('lostpointercapture',end);
+  const zone=$('jzone');
+  zone.addEventListener('pointerdown',e=>{ if(S.ctrl!=='joy') return; e.preventDefault(); pid=e.pointerId; zone.setPointerCapture?.(pid); joy.classList.add('active','fl'); joy.style.left=(e.clientX-joy.offsetWidth/2)+'px'; joy.style.top=(e.clientY-joy.offsetHeight/2)+'px'; move(e); });
+  zone.addEventListener('pointermove',e=>{ if(e.pointerId===pid) move(e); });
+  zone.addEventListener('pointerup',end); zone.addEventListener('pointercancel',end); zone.addEventListener('lostpointercapture',end); }
 $('dlg').addEventListener('pointerdown',e=>{ if(e.target.id==='dsay') return; press('a'); });
 $('dsay').addEventListener('pointerdown',e=>{ e.stopPropagation(); say($('dko').textContent); });
 

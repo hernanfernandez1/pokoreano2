@@ -379,6 +379,23 @@ body.pc .console{justify-content:center}
 .wnode em{position:absolute;top:-22%;font-style:normal;font-size:1.3em;animation:bob 1s ease-in-out infinite}
 #bmic.on{animation:blink .6s steps(2) infinite}
 .say.mic{font-size:1.1em}
+
+/* controles flotantes (pantalla completa vertical) */
+#jzone{display:none}
+@media (orientation:portrait){
+ body.full:not(.pc).joyon #jzone{display:block;position:fixed;left:0;bottom:0;width:58vw;height:26vh;z-index:1;touch-action:none}
+ body.full:not(.pc) .joy{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(34px,env(safe-area-inset-bottom));width:120px;height:120px;pointer-events:none;opacity:.38;background:radial-gradient(circle,rgba(255,255,255,.18) 0 30%,rgba(20,16,32,.35) 31%);box-shadow:0 0 0 3px rgba(255,255,255,.35);transition:opacity .15s;z-index:2}
+ body.full:not(.pc) .joy .jring{border-color:rgba(255,255,255,.45)}
+ body.full:not(.pc) .joy .knob{width:52px;height:52px;margin:-26px 0 0 -26px;background:radial-gradient(circle at 35% 30%,#fff,#cfc8e8 70%);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+ body.full:not(.pc) .joy.active{opacity:.85}
+ body.full:not(.pc) .joy.fl{bottom:auto}
+ body.full:not(.pc) .ab{position:relative;z-index:3;margin-left:auto;margin-bottom:max(14px,env(safe-area-inset-bottom));opacity:.75;transform:rotate(-22deg) scale(.9);transform-origin:bottom right}
+ body.full:not(.pc) .ab button{box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);color:#fff}
+ body.full:not(.pc) .mid{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:3;opacity:.8}
+ body.full:not(.pc) .pill button{width:44px;height:14px;background:rgba(40,30,60,.55);box-shadow:none;border:2px solid rgba(255,255,255,.5)}
+ body.full:not(.pc) .pill{font-size:10px}
+ body.full:not(.pc) .dpad{opacity:.6;transform:scale(.9);transform-origin:bottom left}
+}
 </style>
 </head>
 <body>
@@ -418,6 +435,7 @@ body.pc .console{justify-content:center}
  </div>
  <div class="brand">포코레아노 <small>Edición Karol</small></div>
  <div class="ctrls">
+  <div id="jzone"></div>
   <div class="joy" id="joy" hidden><div class="jring"></div><div class="knob" id="knob"></div></div>
   <div class="dpad"><button data-k="u" aria-label="Arriba">▲</button><button data-k="l" aria-label="Izquierda">◀</button><i></i><button data-k="r" aria-label="Derecha">▶</button><button data-k="d" aria-label="Abajo">▼</button></div>
   <div class="mid"><div class="pill"><button data-k="select" aria-label="Sonido"></button>SONIDO</div><div class="pill"><button data-k="start" aria-label="Menú"></button>MENÚ</div></div>
