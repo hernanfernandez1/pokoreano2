@@ -81,6 +81,24 @@ function recolor(img, map){ const c=document.createElement('canvas'); c.width=im
 function applyOutfit(){ const o=OUTFITS.find(o=>o.id===S.outfit)||OUTFITS[0], m={...lookMap(),...o.map}; IMG.karol=recolor(IMG.karolBase,m); KAROL=recolor(IMG.karolFaceBase,m).toDataURL(); }
 
 // ---------- suelo (se dibuja una vez por zona) ----------
+function dockDir(z,x,y){ z._dk=z._dk||{}; const k=x+','+y; if(k in z._dk) return z._dk[k];
+  const seen=new Set([k]), q=[[x,y]]; let x0=x,x1=x,y0=y,y1=y; while(q.length){ const [a,b]=q.pop(); x0=Math.min(x0,a); x1=Math.max(x1,a); y0=Math.min(y0,b); y1=Math.max(y1,b);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const c=a+dx, d=b+dy, kk=c+','+d; if(!seen.has(kk)&&z.DOCK[d]?.[c]){ seen.add(kk); q.push([c,d]); } } }
+  const h=(x1-x0)>=(y1-y0); for(const kk of seen) z._dk[kk]=h; return h; }
+function drawPlank(g,z,x,y){ const X0=x*T, Y0=y*T, D_=z.DOCK, W_=z.WATER, h=dockDir(z,x,y);
+  const U=!!D_[y-1]?.[x], Dn=!!D_[y+1]?.[x], L=!!D_[y][x-1], R=!!D_[y][x+1], cols=['#c07a3e','#b06d34','#c9864a','#a9652e'];
+  for(let i=0;i<4;i++){ g.fillStyle=cols[(i+x*3+y*5)%4]; if(h) g.fillRect(X0+i*4,Y0,4,T); else g.fillRect(X0,Y0+i*4,T,4); }
+  g.fillStyle='#6b3a18'; for(let i=0;i<4;i++){ if(h) g.fillRect(X0+i*4+3,Y0,1,T); else g.fillRect(X0,Y0+i*4+3,T,1); }
+  g.fillStyle='rgba(255,230,180,.35)'; for(let i=0;i<4;i++){ if(h) g.fillRect(X0+i*4,Y0,1,T); else g.fillRect(X0,Y0+i*4,T,1); }
+  g.fillStyle='#4a2810'; for(let i=0;i<4;i++){ if(h){ g.fillRect(X0+i*4+1,Y0+3,1,1); g.fillRect(X0+i*4+1,Y0+12,1,1); } else { g.fillRect(X0+3,Y0+i*4+1,1,1); g.fillRect(X0+12,Y0+i*4+1,1,1); } }
+  const rail=(side)=>{ g.fillStyle='#4a2810'; if(side==='u') g.fillRect(X0,Y0,T,3); if(side==='d') g.fillRect(X0,Y0+T-3,T,3); if(side==='l') g.fillRect(X0,Y0,3,T); if(side==='r') g.fillRect(X0+T-3,Y0,3,T);
+    g.fillStyle='#e0a868'; if(side==='u') g.fillRect(X0,Y0+1,T,1); if(side==='d') g.fillRect(X0,Y0+T-2,T,1); if(side==='l') g.fillRect(X0+1,Y0,1,T); if(side==='r') g.fillRect(X0+T-2,Y0,1,T);
+    g.fillStyle='#7a4520'; for(const o of [1,9]){ if(side==='u') g.fillRect(X0+o,Y0-1,4,4); if(side==='d') g.fillRect(X0+o,Y0+T-3,4,4); if(side==='l') g.fillRect(X0-1,Y0+o,4,4); if(side==='r') g.fillRect(X0+T-3,Y0+o,4,4); }
+    g.fillStyle='#a0602c'; for(const o of [1,9]){ if(side==='u') g.fillRect(X0+o+1,Y0-1,2,1); if(side==='d') g.fillRect(X0+o+1,Y0+T-3,2,1); if(side==='l') g.fillRect(X0,Y0+o,2,1); if(side==='r') g.fillRect(X0+T-2,Y0+o,2,1); } };
+  if(h){ if(!U) rail('u'); if(!Dn) rail('d'); } else { if(!L) rail('l'); if(!R) rail('r'); }
+  // sombra sobre el agua
+  if(W_[y+1]?.[x]&&!D_[y+1]?.[x]){ g.fillStyle='rgba(10,30,60,.28)'; g.fillRect(X0,Y0+T,T,3); }
+  if(W_[y]?.[x+1]&&!D_[y]?.[x+1]&&!h){ g.fillStyle='rgba(10,30,60,.22)'; g.fillRect(X0+T,Y0+2,2,T); } }
 const groundCache = {};
 const TALLV=[null,{h:0,s:1,l:1},{h:-38,s:1.15,l:1.12},{h:-72,s:1.2,l:1.05},{h:205,s:.75,l:1.18},{h:48,s:.9,l:.92},{h:250,s:.6,l:1.1}];
 let TALLC=[];
@@ -120,7 +138,7 @@ function buildGround(z){
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     tile(F,Gr.grass[0],Gr.grass[1],x,y);
     if(z.WATER[y][x]){ const [a,b]=autotile(z.WATER,x,y); tile(W,a,(z.ground==='sand'?0:6)+b,x,y); }
-    if(z.DOCK[y][x]) tile(W,6,13,x,y);
+    if(z.DOCK[y][x]) drawPlank(g,z,x,y);
     if(z.PATH[y][x]&&!z.WATER[y][x]){ const [a,b]=autotile(z.PATH,x,y); tile(F,Gr.path[0]+a,Gr.path[1]+b,x,y); }
     if(z.PLOT[y][x]){ const X0=x*T, Y0=y*T, P_=z.PLOT; g.fillStyle='#9a6338'; g.fillRect(X0,Y0,T,T);
       for(let r=1;r<T;r+=5){ g.fillStyle='#6e4022'; g.fillRect(X0,Y0+r+2,T,2); g.fillStyle='#b8804a'; g.fillRect(X0,Y0+r+1,T,1); }
