@@ -37,8 +37,9 @@ function border(z, kinds, gaps){
 }
 function building(z, tx, ty, piece, door, sign){
   const s = PIECE[piece], w = s[2]/T, h = s[3]/T;
-  stamp(z, 'house', s, tx*T, ty*T, [tx, ty, w, h]);
   const dx = tx + Math.floor(w/2) - 1;
+  stamp(z, 'house', s, tx*T, ty*T, [tx, ty, w, h], {bld:piece, dx, by:ty+h});
+  rect(z.SOLID, tx-1, ty+1, w+2, h-1);
   rect(z.PATH, dx, ty+h, 2, 2);
   for(const x of [dx, dx+1]) z.DOOR[x+','+(ty+h-1)] = door;
   if(sign){ z.SIGN[(dx-1)+','+(ty+h)] = sign; (z.labels=z.labels||[]).push({x:(tx+w/2)*T, y:ty*T+3, s:sign}); }
