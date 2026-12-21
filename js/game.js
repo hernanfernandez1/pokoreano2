@@ -337,13 +337,17 @@ function makeQ(pool, qmode){
   const key=e=>qmode==='rom'?e[1]:e[2];
   const types=['ko','ko','rev']; if(ttsOK&&ttsWorked&&!S.mute&&S.voice) types.push('listen');
   const type=pick(types), show=type==='ko'?key:e=>e[0];
+  const ph=WD().hangul.includes(w), ex=(w[2].match(/'([^']+)'/)||[])[1], blank=ex&&ex.toLowerCase().includes(w[0])?ex.toLowerCase().replace(w[0],'__'):null;
+  const EXW=new Set(WD().hangul.map(e=>((e[2].match(/'([^']+)'/)||[])[1]||'').toLowerCase()));
   const opts=new Map([[show(w),w]]); let guard=0;
-  while(opts.size<4&&guard++<200){ const e=pick(pool); if(!opts.has(show(e))&&key(e)!==key(w)&&e[0]!==w[0]) opts.set(show(e),e); }
+  while(opts.size<4&&guard++<200){ const e=pick(pool); if(!opts.has(show(e))&&key(e)!==key(w)&&e[0]!==w[0]&&!(ph&&blank&&type==='rev'&&EXW.has(blank.replace('__',e[0])))) opts.set(show(e),e); }
   const W=`<span class="ko">${esc(w[0])}</span>`, R=`<span class="rom">${esc(w[1])}</span>`;
-  const prompt = type==='ko' ? (qmode==='rom'?`¿Cómo se lee ${W}?`:`¿Qué significa ${W} ${R}?`)
+  const prompt = ph&&LG==='en' ? (type==='rev'&&blank?`Completá la palabra: <span class="ko">${esc(blank)}</span> <span class="rom">¿qué letras faltan?</span>`:type==='rev'?`¿Qué letras suenan así: «${esc(short(w[2]))}»?`:`¿Cómo suenan las letras ${W}?`)
+    : ph ? (type==='rev'?`¿Qué letra hace el sonido «${esc(w[1])}»?`:`¿Qué sonido hace la letra ${W}?`)
+    : type==='ko' ? (qmode==='rom'?`¿Cómo se lee ${W}?`:`¿Qué significa ${W} ${R}?`)
     : type==='rev' ? (qmode==='rom'?`¿Qué letra suena «${esc(w[1])}»?`:`¿Cómo se dice «${esc(short(w[2]))}»?`)
     : `Escuchá y elegí la palabra <span class="rom">(si no suena, tocá 🔊)</span>`;
-  return {w, type, prompt, answer:show(w), opts:shuffle([...opts.keys()]), sayIt:type!=='rev'};
+  return {w, type, prompt, answer:show(w), opts:shuffle([...opts.keys()]), sayIt:type!=='rev'&&!(ph&&LG==='en'&&type==='ko')};
 }
 function learned(w, ok){ const list=wrong(), i=list.indexOf(w[0]);
   if(ok){ if(!words().includes(w[0])){ words().push(w[0]); track('words'); } if(i>=0) list.splice(i,1); } else if(i<0) list.push(w[0]); }
@@ -1463,7 +1467,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, POPS:()=>POPS, levelUp, flyCoins};
+if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
