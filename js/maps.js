@@ -186,27 +186,33 @@ const ZONES = {};
 (() => {
   const z = makeZone('lake', {name:{ko:'푸른 호수', en:'Blue Lake', es:'Lago Azul'}, ground:'light', music:'lake', fx:'sparkle', seed:23,
     links:{w:'village'}});
-  rect(z.WATER,17,3,13,18); rect(z.WATER,15,6,2,12); rect(z.WATER,19,2,8,1); rect(z.WATER,20,21,7,1);
-  rect(z.PATH,0,11,16,2);
-  rect(z.DOCK,15,11,8,2);
+  const S_=(o,sx,sy,sw,sh,tx,ty,sol)=>stamp(z,o,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol);
+  // lago con forma natural
+  for(let y=1;y<MH-1;y++) for(let x=13;x<MW;x++){ const n=Math.sin(x*.7)*.08+Math.cos(y*.6)*.08, d=((x-23)/8.6)**2+((y-12)/9.4)**2; if(d<1+n) z.WATER[y][x]=1; }
+  rect(z.PATH,0,11,7,2); rect(z.PATH,6,10,4,3); rect(z.PATH,9,11,6,2);
+  let sx=15; while(sx<MW&&!z.WATER[11][sx]) sx++; rect(z.PATH,9,11,sx-9,2); rect(z.DOCK,sx,11,7,2);
   border(z, ['treeRound','treeCherry','treeLime'], {w:[11]});
   building(z, 6, 4, 'houseOrange2', {type:'dungeon', dg:'dg3'}, {ko:['말 체육관','mal cheyukgwan','Gimnasio 3. Líder: Rey Rana.'], en:['Word Gym','uerd yim','Gimnasio 3. Líder: Rey Rana.']});
-  stamp(z,'house',PIECE.dojo,7*T,3*T+4,null,{over:1});
-  rect(z.PATH,7,9,2,2);
-  [[3,3],[11,3],[3,8],[12,8],[6,20],[11,20]].forEach(([a,b]) => tree(z,a,b,['treeCherry','treeRound']));
-  rect(z.TALL,2,14,6,5,5); rect(z.TALL,9,14,6,5,1); z.lilies=[[18,6],[21,4],[26,8],[19,17],[25,18],[28,12]]; flag(z,5,6,'flagb'); flag(z,10,6,'flagb');
-  bushes(z, [[14,4],[14,19],[2,12],[10,6]]);
-  chest(z,'l1',13,2); chest(z,'l2',28,21);
-  stamp(z,'boat',[0,0,80,32],23*T,13*T+6,null);
-  stamp(z,'watermill',[0,0,34,36],15*T-2,3*T-4,[15,4,2,1],{anim:{n:3,fps:6}});
-  sprinkle(z,'light',FLOWERS,.07,.1,ROCKS,.03);
-  npc(z,{name:{ko:'어부 호',en:'Fisherman Ho',es:'Pescador Ho'}, sheet:'cf_n_fin', face:'cf_n_fin', cf:1, tx:21, ty:11, still:1, fisher:1, lines:{
+  rect(z.PATH,7,7,2,4);
+  [[2,2],[11,2],[2,8],[12,7],[4,20],[11,20],[13,15],[2,15]].forEach(([a,b]) => tree(z,a,b,['treeCherry','treeRound','treeLime']));
+  const blob=(x0,y0,w,h,v,s)=>{ for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const n=Math.sin(x*.9+s)+Math.cos(y*1.1-s)+Math.sin((x+y)*.45+s*2); if(n>-.3&&!z.PATH[y][x]&&!z.WATER[y][x]&&!z.SOLID[y][x]) z.TALL[y][x]=v; } };
+  blob(1,14,7,8,5,1); blob(8,14,5,6,1,2); blob(2,4,3,4,1,3); blob(9,3,3,3,5,4);
+  z.lilies=[]; for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.WATER[y][x]&&!z.DOCK[y][x]&&((x*7+y*13)%17===0)) z.lilies.push([x,y]);
+  for(const [x,y] of [[15,6],[16,17],[20,21],[29,5],[14,9],[29,17]]) if(!z.WATER[y][x]&&!z.SOLID[y][x]) S_('cf_d_decor',128,128,16,16,x,y,null);
+  for(const [x,y] of [[12,13],[14,14],[10,8],[13,4]]) if(!z.WATER[y][x]&&!z.SOLID[y][x]&&!z.PATH[y][x]) S_('cf_d_decor',64,352,16,16,x,y,null);
+  S_('cf_d_decor',96,176,32,32,14,19,[14,19,2,1]); S_('cf_d_decor',0,112,32,16,9,18,[9,18,2,1]);
+  stamp(z,'cf_d_boat',[0,0,48,48],(sx+2)*T,13*T-4,null);
+  bushes(z, [[14,4],[3,12],[10,6]]);
+  chest(z,'l1',13,2); chest(z,'l2',4,21);
+  sprinkle(z,'light',FLOWERS,.07,.1,ROCKS,.0);
+  npc(z,{name:{ko:'어부 호',en:'Fisherman Ho',es:'Pescador Ho'}, sheet:'cf_n_fin', face:'cf_n_fin', cf:1, tx:sx+5, ty:11, still:1, fisher:1, lines:{
     ko:[['물고기를 잡아요.','mulgogireul jabayo.','Estoy pescando.'],['물을 보고 A를 눌러 봐요.','mureul bogo A-reul nulleo bwayo.','Mirá el agua y apretá A para pescar.']],
     en:[["I'm catching fish.",'aim ká-ching fish.','Estoy pescando.'],['Look at the water and press A.','luk at de uó-ter and pres ei.','Mirá el agua y apretá A para pescar.']]}});
   npc(z,{name:{ko:'미나',en:'Mina',es:'Mina'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, tx:4, ty:12, lines:{
     ko:[['호수가 정말 예뻐요!','hosuga jeongmal yeppeoyo!','¡El lago es precioso!'],['개구리 왕은 말을 좋아해요.','gaeguri wangeun mareul joahaeyo.','Al Rey Rana le encantan las palabras.']],
     en:[['The lake is so pretty!','de leik is sou prí-ti!','¡El lago es precioso!'],['The Frog King loves words.','de frog king lavs uerds.','Al Rey Rana le encantan las palabras.']]}});
-  ani(z,'horse',4,9);
+  ani(z,'duck',12,10); ani(z,'duck',13,16); ani(z,'sheep',4,9);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.WATER[y][x]&&!z.DOCK[y][x]) z.SOLID[y][x]=1;
   ZONES.lake = z;
 })();
 
@@ -265,17 +271,24 @@ Object.keys(DUNGEONS).forEach(makeDungeon);
 // ---------------- Playa (al sur del pueblo) ----------------
 (() => {
   const z = makeZone('beach', {name:{ko:'햇살 해변', en:'Sunny Beach', es:'Playa Soleada'}, ground:'sand', music:'lake', fx:'sparkle', seed:61, links:{n:'village'}});
-  rect(z.WATER,0,16,32,8); rect(z.WATER,22,13,10,3); rect(z.WATER,0,14,6,2);
-  rect(z.PATH,15,0,2,10); rect(z.DOCK,15,10,2,8);
-  border(z, ['treeLime','treeRound','treeCherry'], {n:[14,16], s:[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30], e:[13,15,17,19,21], w:[15,17,19,21]});
-  [[3,2],[8,2],[22,2],[27,2],[11,7],[20,7],[4,8],[27,9]].forEach(([a,b]) => tree(z,a,b,['treeLime','treeRound']));
-  rect(z.TALL,3,4,8,4,2); rect(z.TALL,20,4,9,4,4); rect(z.TALL,7,10,6,3,2); rect(z.TALL,18,9,4,3,1);
+  const S_=(o,sx,sy,sw,sh,tx,ty,sol)=>stamp(z,o,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol);
+  for(let x=0;x<MW;x++){ const top=15+Math.round(Math.sin(x/3.3)*1.4+Math.cos(x/7)*1); rect(z.WATER,x,top,1,MH-top); }
+  rect(z.PATH,15,0,2,10); rect(z.DOCK,15,10,2,10); for(let y=10;y<20;y++) for(const x of [15,16]) z.WATER[y][x]=1;
+  border(z, ['treeLime','treeRound','treeCherry'], {n:[14,16], s:[...Array(16).keys()].map(i=>i*2), e:[11,13,15,17,19,21], w:[11,13,15,17,19,21]});
+  [[3,2],[8,2],[22,2],[27,2],[11,6],[20,6],[4,7],[27,8]].forEach(([a,b]) => tree(z,a,b,['treeLime','treeRound']));
+  // dunas con pasto (guardianes)
+  const blob=(x0,y0,w,h,v,s)=>{ for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const n=Math.sin(x*.9+s)+Math.cos(y*1.1-s)+Math.sin((x+y)*.45+s*2); if(n>-.1&&!z.PATH[y][x]&&!z.WATER[y][x]&&!z.SOLID[y][x]) z.TALL[y][x]=v; } };
+  blob(2,3,9,5,2,1); blob(19,3,10,5,4,2); blob(6,9,6,3,2,3); blob(19,9,6,3,1,4);
+  stamp(z,'cf_d_picnic',[0,0,96,96],22*T,10*T-24,null);
+  stamp(z,'cf_d_boat',[0,0,48,48],5*T,16*T,null);
+  for(const [x,y] of [[9,12],[25,13],[3,11]]) if(!z.WATER[y][x]) S_('cf_d_decor',64,144,16,16,x,y,[x,y,1,1]);
   chest(z,'b1',28,12); chest(z,'b2',2,12);
-  z.shells=[[6,13],[10,14],[19,14],[24,12],[13,12],[3,10],[29,6]];
-  sprinkle(z,'sand',[[0,176],[48,176]],.02,.06);
+  z.shells=[[6,13],[10,14],[19,13],[24,12],[13,12],[3,10],[29,6],[18,11]].filter(([x,y])=>!z.WATER[y][x]);
   npc(z,{name:{ko:'서퍼 해나',en:'Surfer Hana',es:'Surfista Hana'}, sheet:'cf_n_katy', face:'cf_n_katy', cf:1, tx:13, ty:9, lines:{
-    ko:[['바다가 정말 좋아요!','badaga jeongmal joayo!','¡Me encanta el mar!'],['모래 위의 조개를 찾아봐요.','morae wiui jogaereul chajabwayo.','Buscá las conchitas en la arena.'],['부두에서 낚시도 할 수 있어요.','budueseo naksido hal su isseoyo.','En el muelle también se puede pescar.']],
+    ko:[['바다가 정말 좋아요!','badaga jeongmal joayo!','¡Me encanta el mar!'],['모래 위의 조개를 찾아봐요.','morae wiui jogaereul chajabwayo.','Buscá las conchitas en la arena.'],['부두에서 낚시도 할 수 있어요.','budueseo nakksido hal su isseoyo.','En el muelle también se puede pescar.']],
     en:[['I love the sea!','ai lav de si!','¡Me encanta el mar!'],['Look for shells on the sand.','luk for shels on de sand.','Buscá las conchitas en la arena.'],['You can fish from the pier too.','iú kan fish from de pir tu.','En el muelle también se puede pescar.']]}});
+  ani(z,'duck',20,13);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.WATER[y][x]&&!z.DOCK[y][x]) z.SOLID[y][x]=1;
   ZONES.beach = z;
 })();
 ZONES.village.links.s = 'beach';
