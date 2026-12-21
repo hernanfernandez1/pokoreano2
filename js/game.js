@@ -383,11 +383,10 @@ function bmsg(h){ $('bmsg').innerHTML=h; $('bopts').innerHTML=''; }
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 function listenWord(){ return new Promise(res=>{ if(!SRec) return res({ok:false,err:'no-support'}); const r=new SRec(); r.lang=LG==='en'?'en-US':'ko-KR'; r.interimResults=false; r.maxAlternatives=5; r.continuous=false; let done=false; const fin=v=>{ if(!done){ done=true; res(v); } };
   r.onresult=e=>{ const a=[]; for(const x of e.results) for(let i=0;i<x.length;i++) a.push(x[i].transcript); fin({ok:true,alts:a}); }; r.onerror=e=>fin({ok:false,err:e.error}); r.onend=()=>fin({ok:false,err:'no-speech'});
-  try{ try{ speechSynthesis.cancel(); }catch(e){} r.start(); }catch(e){ fin({ok:false,err:'start'}); } setTimeout(()=>{ try{ r.stop(); }catch(e){} },6000); }); }
+  try{ r.start(); }catch(e){ fin({ok:false,err:'start'}); } setTimeout(()=>{ try{ r.stop(); }catch(e){} },7000); }); }
 const normW=s=>(s||'').toLowerCase().replace(/[\s.,!?~·'’-]/g,'');
 function heardOK(t,alts){ const n=normW(t); return !!n&&alts.some(a=>{ const m=normW(a); return m===n||m.includes(n)||(n.includes(m)&&m.length>=Math.max(1,n.length-1)); }); }
 async function shout(){ if(!B||B.phase!=='q'||B.listening) return; const q=B.q, t=q.w[0], btn=$('bmic'); B.listening=1; if(btn){ btn.textContent='🎙️'; btn.classList.add('on'); } toast(`🎤 Decí: «${t}»`);
-  if(!S.micOK&&navigator.mediaDevices?.getUserMedia){ try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); st.getTracks().forEach(t=>t.stop()); S.micOK=1; save(); }catch(e){ B&&(B.listening=0); if(btn){ btn.textContent='🎤'; btn.classList.remove('on'); } micHelp('not-allowed'); return; } }
   const r=await listenWord(); if(!B) return; B.listening=0; if(B.q!==q||B.phase!=='q') return; if(btn){ btn.textContent='🎤'; btn.classList.remove('on'); }
   if(r.ok&&heardOK(t,r.alts)){ B.sel=q.opts.indexOf(q.answer); B.voice=1; answer(); }
   else if(r.err==='not-allowed'||r.err==='service-not-allowed'||r.err==='start'||r.err==='audio-capture') micHelp(r.err);
