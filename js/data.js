@@ -177,7 +177,7 @@ const FORTUNES = {
 // ---------- Misiones ----------
 const QUESTS = [
   {txt:'Atrapá tu primer guardián en la hierba alta.', done:S=>S.caught.length>=1, coins:50},
-  {txt:'Tomá la lección del día con la maestra (al lado del tablero).', done:S=>Object.keys(S.lesson||{}).length>=1, coins:60},
+  {txt:'Tomá la lección del día con la maestra, en la escuela 🏫 (abajo a la derecha de la plaza).', done:S=>Object.keys(S.lesson||{}).length>=1, coins:60},
   {txt:'Ganá la medalla del Gimnasio 1 (casa roja del pueblo).', done:S=>S.medals.includes('g1'), coins:100},
   {txt:'Conseguí la caña del pescador del lago y pescá algo.', done:S=>Object.keys(S.fishdex).length>=1, coins:80},
   {txt:'Subí al bosque del norte y ganá en el Templo.', done:S=>S.medals.includes('g2'), coins:150},

@@ -109,19 +109,25 @@ const ZONES = {};
   // laguito con plantas
   rect(z.WATER,11,17,4,3); z.lilies=[[12,18],[13,17],[14,19]];
   S_('cf_d_decor',112,368,16,16,10,18,null); S_('cf_d_decor',128,384,16,16,11,20,null);
-  // corral con animales
-  fence(z,19,15,10,6,['23,15']);
-  S_('cf_d_hay',16,0,32,16,26,16,[26,16,2,1]); S_('cf_d_hay',0,0,16,16,27,19,[27,19,1,1]); S_('cf_d_trough',16,0,32,16,20,19,[20,19,2,1]);
+  // corral, abajo de la huerta
+  fence(z,1,19,9,4,['5,19','9,20','9,21']); rect(z.PATH,10,21,5,1);
+  S_('cf_d_hay',16,0,32,16,2,21,[2,21,2,1]); S_('cf_d_trough',16,0,32,16,2,20,[2,20,2,1]);
+  ani(z,'chicken',5,21); ani(z,'chicken',24,12); ani(z,'duck',10,19); ani(z,'cow',7,20); ani(z,'pig',5,20); ani(z,'sheep',7,21);
+  // escuela: la puerta queda en la columna 23
+  stamp(z,'cf_h_school',[0,0,120,114],23*T+8-76,21*T-114,null); rect(z.SOLID,19,17,8,4);
+  z.DOOR['23,20']={type:'enter',to:'in_school'}; rect(z.PATH,17,21,9,1); rect(z.SOLID,17,22,12,1);
+  (z.labels=z.labels||[]).push({x:23*T+8, y:21*T-106, school:1, s:{ko:['학교','hakgyo','Escuela'], en:['School','skul','Escuela']}});
+  S_('cf_d_bench',32,0,32,32,26,21,[26,21,2,1]);
+  S_('cf_d_barrel',48,32,16,32,25,21,[25,21,1,1]); prop(z,'lamp',18,20);
   S_('cf_d_hive',0,0,16,16,29,13,[29,13,1,1]); S_('cf_d_hive',0,0,16,16,30,13,[30,13,1,1]);
-  ani(z,'chicken',21,16); ani(z,'chicken',24,17); ani(z,'duck',22,18); ani(z,'cow',25,18); ani(z,'pig',21,17); ani(z,'sheep',26,17);
   // macetas y barriles junto a las casas
   S_('cf_d_barrel',48,32,16,32,8,7,[8,7,1,1]); S_('cf_d_barrel',64,32,16,32,2,7,[2,7,1,1]);
   S_('cf_d_barrel',80,32,16,32,22,7,[22,7,1,1]); S_('cf_d_barrel',16,0,16,32,13,7,[13,7,1,1]);
   // pasto alto (guardianes)
-  rect(z.TALL,1,20,9,3,1); rect(z.TALL,19,21,10,2,2); rect(z.TALL,26,1,5,2,4); rect(z.TALL,10,21,3,2,4);
+  rect(z.TALL,27,14,3,6,1); rect(z.TALL,18,15,1,4,2); rect(z.TALL,11,15,4,1,2); rect(z.TALL,26,1,5,2,4); rect(z.TALL,10,21,3,2,4);
   // árboles sueltos
-  [[7,1],[12,1],[21,1],[29,8],[1,8],[22,13],[8,21],[12,15],[29,20],[17,19]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry','treeLime']));
-  chest(z,'v1',1,21); chest(z,'v2',30,3);
+  [[7,1],[12,1],[21,1],[29,8],[1,8],[12,15]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry','treeLime']));
+  chest(z,'v1',29,19); chest(z,'v2',30,3);
   bushes(z, [[9,9],[22,9],[2,12],[29,12],[14,20],[13,3]]);
   sprinkle(z,'light',FLOWERS,.07,.1,ROCKS,.03);
   npc(z,{name:{ko:'할머니',en:'Grandma Sun',es:'Abuela Sun'}, sheet:'cf_n_jack', face:'cf_n_jack', cf:1, tx:9, ty:12, quest:1, lines:{
@@ -136,7 +142,6 @@ const ZONES = {};
   npc(z,{name:{ko:'지우',en:'Jiwoo',es:'Jiwoo'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, tx:18, ty:11, lines:{
     ko:[['안녕! 나는 지우야.','annyeong! naneun jiuya.','¡Hola! Soy Jiwoo.'],['북쪽에 숲이 있어요.','bukjjoge supi isseoyo.','Al norte hay un bosque.'],['동쪽에는 호수가 있어요.','dongjjogeneun hosuga isseoyo.','Y al este hay un lago.']],
     en:[["Hi! I'm Jiwoo.",'jai! aim yíu!','¡Hola! Soy Jiwoo.'],['There is a forest to the north.','der is a fó-rest tu de norz.','Al norte hay un bosque.'],['And there is a lake to the east.','and der is a leik tu di ist.','Y al este hay un lago.']]}});
-  npc(z,{name:{ko:'선생님',en:'Teacher Mi',es:'Maestra Mi'}, sheet:'cf_n_katy', face:'cf_n_katy', cf:1, tx:14, ty:9, still:1, teacher:1, lines:{ko:[],en:[]}});
   ani(z,'cat',17,12);
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.PLOT[y][x]||z.FENCE[y][x]||z.STONE[y][x]){ z.DECO[y][x]=null; z.TALL[y][x]=0; }
   z.OBJ=z.OBJ.filter(o=>!(o.s[2]<=16&&o.s[3]<=32&&o.img==='nature'&&(z.PLOT[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.FENCE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.STONE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.PATH[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
@@ -386,6 +391,20 @@ interior('in_shop', {ko:'상점', en:'Shop', es:'Tienda'}, {to:'village', tx:18,
   z.F('carpets',0,400,48,48,4,7,null); z.F('clocks',0,0,16,32,11,6,[11,6,1,1]);
   npc(z,{name:{ko:'상점 주인',en:'Shopkeeper',es:'Vendedora'}, sheet:'cf_n_chloe', face:'cf_n_chloe', cf:1, still:1, keeper:'gen', tx:5, ty:3, lines:{ko:[['어서 오세요!','eoseo oseyo!','¡Bienvenida!']], en:[['Welcome!','uél-kam!','¡Bienvenida!']]}});
 });
+interior('in_school', {ko:'학교', en:'School', es:'Escuela'}, {to:'village', tx:23, ty:21}, z => { z.fl=[32,0];
+  stamp(z,'cf_x_board',[0,0,64,28],64,3,null); z.F('windows',0,7,16,22,2,1,null); z.F('windows',0,7,16,22,9,1,null); z.F('clocks',48,0,16,16,8,0,null);
+  z.F('bookshelves',16,0,32,32,0,2,[0,2,2,1]); z.F('bookshelves',16,0,32,32,10,2,[10,2,2,1]);
+  z.F('furniture_other',0,30,32,18,3,3,[3,3,2,1]); z.F('house_plants',64,0,16,32,0,3,[0,3,1,1]); z.F('house_plants',64,0,16,32,11,3,[11,3,1,1]);
+  for(const y of [5,7]) for(const x of [1,3,7,9]){ z.F('furniture_other',64,30,32,18,x,y,[x,y,2,1]); z.F('chairs',32,8,16,24,x+.5,y+1,null); }
+  z.F('carpets',0,400,48,48,4.5,10,null); z.F('bookshelves',64,0,32,32,0,10,[0,10,2,1]); z.F('house_plants',64,0,16,32,11,10,[11,10,1,1]);
+  npc(z,{name:{ko:'선생님',en:'Teacher Mi',es:'Maestra Mi'}, sheet:'cf_n_katy', face:'cf_n_katy', cf:1, tx:5, ty:3, still:1, teacher:1, lines:{ko:[],en:[]}});
+  npc(z,{name:{ko:'수아',en:'Sua',es:'Sua'}, sheet:'cf_n_chloe', face:'cf_n_chloe', cf:1, still:1, dir:'u', tx:3, ty:6, lines:{
+    ko:[['선생님은 정말 친절해요.','seonsaengnimeun jeongmal chinjeolhaeyo.','La maestra es muy amable.'],['같이 공부해요!','gachi gongbuhaeyo!','¡Estudiemos juntas!']],
+    en:[['The teacher is very kind.','de tí-cher is vé-ri kaind.','La maestra es muy amable.'],["Let's study together!",'lets stá-di tu-gué-der!','¡Estudiemos juntas!']]}});
+  npc(z,{name:{ko:'준호',en:'Junho',es:'Junho'}, sheet:'cf_n_fin', face:'cf_n_fin', cf:1, still:1, dir:'u', tx:9, ty:8, lines:{
+    ko:[['숙제가 많아요.','sukjega manayo.','Hay mucha tarea.'],['책을 읽어요.','chaegeul ilgeoyo.','Leo un libro.']],
+    en:[['There is a lot of homework.','der is a lot of jóum-uerk.','Hay mucha tarea.'],['I read a book.','ai rid a buk.','Leo un libro.']]}});
+}, {ch:11});
 interior('in_furn', {ko:'가구점', en:'Furniture shop', es:'Mueblería'}, {to:'village', tx:10, ty:7}, z => { z.fl=[96,0];
   z.F('windows',0,7,16,22,2,1,null); z.F('windows',0,7,16,22,9,1,null); z.F('fireplaces',0,0,32,48,5,2,[5,2,2,1]);
   z.counter(1,4,4); z.F('tables',8,24,48,32,7,4,[7,4,3,1]); z.F('chairs',0,8,16,24,10,4,[10,4,1,1]);
