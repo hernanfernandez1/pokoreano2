@@ -396,6 +396,25 @@ body.pc .console{justify-content:center}
  body.full:not(.pc) .pill{font-size:10px}
  body.full:not(.pc) .dpad{opacity:.6;transform:scale(.9);transform-origin:bottom left}
 }
+
+/* botón de menú arriba a la derecha (pantalla completa) y sonido dentro del menú */
+#mbtn{display:none}
+body.full:not(.pc) #mbtn{display:grid;place-items:center;position:absolute;right:2%;top:3%;width:calc(var(--px)*22);height:calc(var(--px)*22);padding:0;font:700 1.3em/1 "Pixelify Sans";color:#5c2400;background:none;border:calc(var(--px)*3.5) solid transparent;border-image:url(assets/ui/wood/frame_s.png) 4 fill stretch;image-rendering:pixelated;cursor:pointer}
+body.full:not(.pc) #clock{right:calc(2% + var(--px)*25)}
+#m2{position:absolute}
+#m2snd{position:absolute;right:2.5%;top:2%;z-index:2;width:calc(var(--px)*19);height:calc(var(--px)*19);padding:0;font-size:1.1em;line-height:1;background:none;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/tab.png) 4 fill stretch;cursor:pointer}
+#m2tabs{margin-right:calc(var(--px)*22)}
+@media (orientation:portrait){
+ body.full:not(.pc) .mid{display:none}
+ body.full:not(.pc) #hotbar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));z-index:11;padding:calc(var(--px)*1)}
+ body.full:not(.pc) #hotbar button{width:calc(var(--px)*19);height:calc(var(--px)*19)}
+ body.full:not(.pc) #hotbar img{width:calc(var(--px)*12);height:calc(var(--px)*12)}
+}
+
+@media (orientation:portrait){
+ body.full:not(.pc) .joy{bottom:max(78px,calc(env(safe-area-inset-bottom) + 64px))}
+ body.full:not(.pc) .ab{margin-bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px))}
+}
 </style>
 </head>
 <body>
@@ -410,6 +429,7 @@ body.pc .console{justify-content:center}
     <div id="hud" class="box" hidden></div>
     <div id="toast" class="box" hidden></div>
     <div id="clock" hidden></div>
+    <button id="mbtn" aria-label="Menú">☰</button>
     <div id="hotbar" hidden></div>
     <div id="target" class="box" hidden></div>
     <div id="zbanner" hidden></div>
@@ -422,7 +442,7 @@ body.pc .console{justify-content:center}
     <div id="tcard" class="ov" hidden></div>
     <div id="write" class="box" hidden></div>
     <div id="menu" class="box" hidden><div id="mtabs"></div><div id="mbody"></div><p id="minfo"></p><p class="mhelp">Cruz: elegir · A: usar · B: volver</p></div>
-    <div id="m2" hidden><div id="m2tabs"></div><div id="m2title"></div><div id="m2body"></div><div id="m2info"></div><p class="m2help">◀▶ pestañas · ▲▼ elegir · A usar · B cerrar</p></div>
+    <div id="m2" hidden><button id="m2snd" aria-label="Sonido">🔊</button><div id="m2tabs"></div><div id="m2title"></div><div id="m2body"></div><div id="m2info"></div><p class="m2help">◀▶ pestañas · ▲▼ elegir · A usar · B cerrar</p></div>
     <div id="shop" class="box" hidden><h2><img id="sface" src="assets/char/villager_face.png" alt=""><span id="stitle">상점 · Tienda</span> <span class="sc"><img src="assets/ui/coin.png" alt=""> <b id="scoins">0</b></span></h2><div id="slist"></div><p id="sdesc"></p></div>
     <div id="credits" class="ov" hidden><div class="roll"></div><p class="tap">A para seguir jugando</p></div>
     <div id="win" class="ov" hidden></div>
@@ -444,9 +464,9 @@ body.pc .console{justify-content:center}
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte y música: <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797884199"></script>
-<script src="js/data.js?v=1797884199"></script>
-<script src="js/maps.js?v=1797884199"></script>
-<script src="js/game.js?v=1797884199"></script>
+<script src="js/words.js?v=1797884419"></script>
+<script src="js/data.js?v=1797884419"></script>
+<script src="js/maps.js?v=1797884419"></script>
+<script src="js/game.js?v=1797884419"></script>
 </body>
 </html>
