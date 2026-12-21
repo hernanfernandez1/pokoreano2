@@ -76,7 +76,7 @@ const ZONES = {};
 (() => {
   const z = makeZone('village', {name:{ko:'새싹 마을', en:'Sprout Town', es:'Pueblo Brote'}, ground:'light', music:'village', fx:'petals', seed:7,
     links:{n:'forest', e:'lake'}});
-  rect(z.PATH,0,11,32,2); rect(z.PATH,15,0,2,24);
+  rect(z.PATH,3,11,29,2); rect(z.PATH,15,0,2,24);
   border(z, ['treeRound','treePine','treeCherry','treeLime'], {n:[14,16], e:[11], s:[14,16]});
   building(z, 4, 6, 'houseOrange', {type:'home'}, {ko:['카롤의 집','karol-ui jip','Casa de Karol: descansar y guardar.'], en:["Karol's house",'károls jaus','Casa de Karol: descansar y guardar.']});
   building(z, 10,6, 'houseBeige', {type:'furniture'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
@@ -88,7 +88,7 @@ const ZONES = {};
   rect(z.WATER,2,2,4,3); z.lilies=[[3,3],[4,2],[5,3]]; flag(z,23,8); flag(z,28,8); flag(z,18,8,'flagb');
   rect(z.PLOT,3,13,5,2); fence(z,2,13,8,3,['2,13','9,13']); for(let i=3;i<9;i++){ z.FENCE[13][i]=0; z.SOLID[13][i]=0; } prop(z,'scare',8,13);
   fence(z,5,19,7,4); prop(z,'lamp',7,10); prop(z,'lamp',22,10); prop(z,'lamp',14,13); prop(z,'lamp',17,13); prop(z,'mail',7,9); prop(z,'hay',10,20);
-  furnStamp(z,'barrel',22,9,1,1); furnStamp(z,'apples',18,9,1,1); furnStamp(z,'bench',2,5,3,2); furnStamp(z,'jars',2,9,2,1);
+  furnStamp(z,'barrel',22,9,1,1); furnStamp(z,'apples',18,9,1,1); furnStamp(z,'jars',2,9,2,1);
   stamp(z,'house',[48,48,16,16],14*T,9*T,[14,9,1,1]); z.BOARD='14,9';
   z.GACHA='17,9'; z.SOLID[9][17]=1;
   chest(z,'v1',2,19); chest(z,'v2',29,4);
@@ -108,6 +108,8 @@ const ZONES = {};
     en:[["Hi! I'm Jiwoo.",'jai! aim yíu!','¡Hola! Soy Jiwoo.'],['There is a forest to the north.','der is a fó-rest tu de norz.','Al norte hay un bosque.'],['And there is a lake to the east.','and der is a leik tu di ist.','Y al este hay un lago.']]}});
   npc(z,{name:{ko:'선생님',en:'Teacher Mi',es:'Maestra Mi'}, sheet:'master', face:'master', tx:13, ty:10, still:1, teacher:1, lines:{ko:[],en:[]}});
   ani(z,'cat',13,9); ani(z,'chicken',11,14); ani(z,'chicken',12,13); ani(z,'cow',7,20); ani(z,'pig',9,21); ani(z,'chicken',23,13);
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.PLOT[y][x]||z.FENCE[y][x]){ z.DECO[y][x]=null; z.TALL[y][x]=0; }
+  z.OBJ=z.OBJ.filter(o=>!(o.s[2]<=16&&o.s[3]<=32&&(z.PLOT[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.FENCE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
   ZONES.village = z;
 })();
 
