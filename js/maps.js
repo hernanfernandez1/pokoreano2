@@ -238,7 +238,9 @@ const ZONES = {};
   for(let i=0;i<40;i++){ const x=1+Math.floor(z.rnd()*30), y=1+Math.floor(z.rnd()*22); if(!z.SOLID[y][x]&&!(y>=9&&y<=10&&x<3)&&!(x>=25&&y<=8)) z.DECO[y][x]={img:'nature', c:[[0,224],[16,224],[32,224],[48,224]][Math.floor(z.rnd()*4)], glow:1}; }
   for(let i=0;i<14;i++){ const x=2+Math.floor(z.rnd()*28), y=2+Math.floor(z.rnd()*20); if(!z.SOLID[y][x]&&!z.DECO[y][x]&&!(y>=9&&y<=10&&x<4)&&!(x>=25&&y<=8)) z.SOLID[y][x]=1; }
   z.BOSS={x:27, y:4, gym:'g4'}; z.SOLID[4][27]=1; z.SOLID[4][28]=1;
-  z.CRYST={x:26,y:4};
+  z.CRYST={x:26,y:4}; z.PS=grid(0);
+  for(let y=1;y<23;y++) for(let x=1;x<31;x++) if(z.SOLID[y][x]&&!(y===4&&(x===27||x===28))&&[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>z.SOLID[y+b][x+a]).length<2){ z.PS[y][x]=1; }
+  for(let y=1;y<23;y++) for(let x=1;x<31;x++) if(z.PS[y][x]) stamp(z,'cf_v_rock',[((x*7+y*3)%4)*16,(x+y)%3?16:0,16,16],x*T,y*T,null);
   npc(z,{name:{ko:'광부 석',en:'Miner Seok',es:'Minero Seok'}, sheet:'villager', face:'villager', tx:7, ty:10, lines:{
     ko:[['동굴은 어두워요.','donggureun eoduwoyo.','La cueva es oscura.'],['깊은 곳에 큰 정령이 있어요.','gipeun gose keun jeongnyeongi isseoyo.','En lo profundo vive el Gran Espíritu.'],['배지 세 개가 있어야 해요.','baeji se gaega isseoya haeyo.','Necesitás tres medallas para enfrentarlo.']],
     en:[['The cave is dark.','de keiv is dark.','La cueva es oscura.'],['The Great Spirit lives deep inside.','de greit spí-rit livs dip in-sáid.','En lo profundo vive el Gran Espíritu.'],['You need three badges.','iú nid zri bá-ches.','Necesitás tres medallas para enfrentarlo.']]}});
@@ -266,7 +268,16 @@ function makeDungeon(id){
   if(d.puzzle==='words'){ z.gates.push({id:'wL', x:6, y:10, w:2, kind:'word'},{id:'wL2', x:6, y:9, w:2, kind:'word'},{id:'wR', x:24, y:10, w:2, kind:'word'}); z.smallChest={id:'sc_'+id, tx:4, ty:4, gives:'key'}; }
   if(d.puzzle==='ice'){ rect(z.ice,3,3,7,6); z.SOLID[5][5]=1; z.SOLID[7][8]=1; z.SOLID[4][7]=1; z.SOLID[6][3]=1; z.smallChest={id:'sc_'+id, tx:3, ty:3, gives:'key'}; z.SOLID[3][3]=0;
     z.gates.push({id:'wR', x:24, y:10, w:2, kind:'word'}); }
-  z.SOLID[z.smallChest.ty][z.smallChest.tx]=1;
+  z.SOLID[z.smallChest.ty][z.smallChest.tx]=1; z.PS=grid(0);
+  const N_=d.stars===2?2:1, put=(img,s,x,y,w=1,o={})=>{ const [a,b,c,e]=s; stamp(z,img,s,Math.round(x*T+(w*T-c)/2),(y+1)*T-e,o.free?null:[x,y,w,1],o.free?{flat:1}:{}); if(!o.free) rect(z.PS,x,y,w,1); };
+  if(d.puzzle==='ice') for(const [x,y] of [[5,5],[8,7],[7,4],[3,6]]){ z.PS[y][x]=1; put('cf_g_pil'+N_,[16,12,16,36],x,y); }
+  const O=(s,x,y,w,o)=>put('cf_g_obj',s,x,y,w,o), CAN=[32,26,16,22], CA1=[16,26,16,22];
+  put('cf_g_pil'+N_,[0,0,16,48],12,2); put('cf_g_pil'+N_,[0,0,16,48],19,2); O(CAN,12,6); O(CAN,19,6); O(CAN,14,3); O(CAN,18,3);
+  put('cf_g_gold',[32,0,32,36],27,3,2); put('cf_g_gold',[0,0,28,28],22,3,2); O(CA1,24,3); O(CA1,26,3);
+  O([48,66,16,30],3,12); O([64,66,16,30],10,12); O([80,10,16,20],3,17); O([96,76,16,20],10,17);
+  O([80,10,16,20],21,12); O([80,60,16,20],28,12); O([0,12,16,20],28,17); O([48,10,16,22],21,17);
+  put('cf_g_pil'+N_,[0,0,16,48],12,11); put('cf_g_pil'+N_,[0,0,16,48],19,11); O(CAN,12,16); O(CAN,19,16); O(CA1,14,20); O(CA1,17,20);
+  for(const [s,x,y] of [[[32,0,16,14],6,16],[[48,32,16,16],8,13],[[64,32,16,16],25,16],[[64,18,16,12],23,13],[[32,0,16,14],24,7],[[48,32,16,16],17,6],[[64,32,16,16],13,15]]) if(!z.plates.some(p=>p[0]===x&&p[1]===y)) O(s,x,y,1,{free:1});
   ZONES[id]=z;
 }
 Object.keys(DUNGEONS).forEach(makeDungeon);
