@@ -75,9 +75,9 @@ const ZONES = {};
 // ---------------- Pueblo ----------------
 (() => {
   const z = makeZone('village', {name:{ko:'새싹 마을', en:'Sprout Town', es:'Pueblo Brote'}, ground:'light', music:'village', fx:'petals', seed:7,
-    links:{n:'forest', e:'lake'}});
-  rect(z.PATH,3,11,29,2); rect(z.PATH,15,0,2,24);
-  border(z, ['treeRound','treePine','treeCherry','treeLime'], {n:[14,16], e:[11], s:[14,16]});
+    links:{n:'forest', e:'lake', w:'market'}});
+  rect(z.PATH,0,11,32,2); rect(z.PATH,15,0,2,24);
+  border(z, ['treeRound','treePine','treeCherry','treeLime'], {n:[14,16], e:[11], w:[11], s:[14,16]});
   building(z, 4, 6, 'houseOrange', {type:'home'}, {ko:['카롤의 집','karol-ui jip','Casa de Karol: descansar y guardar.'], en:["Karol's house",'károls jaus','Casa de Karol: descansar y guardar.']});
   building(z, 10,6, 'houseBeige', {type:'furniture'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
   building(z, 19,6, 'shop', {type:'shop'}, {ko:['상점','sangjeom','Tienda: pociones, semillas, ropa y mascotas.'], en:['Shop','shop','Tienda: pociones, semillas, ropa y mascotas.']});
@@ -237,3 +237,33 @@ Object.keys(DUNGEONS).forEach(makeDungeon);
   ZONES.beach = z;
 })();
 ZONES.village.links.s = 'beach';
+
+// ---------------- Plaza del Mercado (al oeste del pueblo, otoño) ----------------
+(() => {
+  const z = makeZone('market', {name:{ko:'시장 광장', en:'Market Square', es:'Plaza del Mercado'}, ground:'light', music:'village', seed:91, links:{e:'village'}, autumn:1});
+  z.STONE=grid(0);
+  rect(z.STONE,0,11,32,2); rect(z.STONE,9,7,14,12); rect(z.STONE,14,2,2,5); rect(z.STONE,4,7,2,4);
+  border(z, ['treeRound','treeCherry','treeRound'], {e:[11]});
+  for(const o of z.OBJ) if(o.img==='nature') o.img='natureA';
+  building(z, 3, 4, 'houseBeige', {type:'shop'}, {ko:['시장','sijang','Mercado: comprá semillas, pociones y más.'], en:['Market','már-ket','Mercado: comprá semillas, pociones y más.']});
+  // puestos (mostrador 3x1) con vendedores detrás
+  const stall=(x,y,v)=>{ z.props.push({k:'stall',x,y,w:3,h:1,v}); rect(z.SOLID,x,y,3,1); };
+  stall(10,9,'veg'); stall(19,9,'fruit'); stall(10,16,'fish'); stall(19,16,'flower');
+  npc(z,{name:{ko:'채소 아저씨',en:'Mr. Veggie',es:'Don Verdura'}, sheet:'villager', face:'villager', tx:11, ty:8, still:1, vend:'veg', lines:{ko:[['당근 있어요!','danggeun isseoyo!','¡Tengo zanahorias!']], en:[['I have carrots!','ai jav ká-rots','¡Tengo zanahorias!']]}});
+  npc(z,{name:{ko:'과일 할머니',en:'Granny Fruit',es:'Abuela Fruta'}, sheet:'oldwoman', face:'oldwoman', tx:20, ty:8, still:1, vend:'fruit', lines:{ko:[['사과가 맛있어요!','sagwaga masisseoyo!','¡Las manzanas están ricas!']], en:[['The apples are delicious!','di á-pols ar di-lí-shus','¡Las manzanas están ricas!']]}});
+  npc(z,{name:{ko:'생선 장수',en:'Fishmonger',es:'Pescadero'}, sheet:'hunter', face:'hunter', tx:11, ty:15, still:1, vend:'fish', lines:{ko:[['신선한 생선!','sinseonhan saengseon!','¡Pescado fresco!']], en:[['Fresh fish!','fresh fish!','¡Pescado fresco!']]}});
+  npc(z,{name:{ko:'꽃집 언니',en:'Flower girl',es:'Chica de las flores'}, sheet:'woman', face:'woman', tx:20, ty:15, still:1, vend:'flower', lines:{ko:[['꽃 한 송이 어때요?','kkot han songi eottaeyo?','¿Qué tal una flor?']], en:[['How about a flower?','jau abáut a fláu-er','¿Qué tal una flor?']]}});
+  // paseantes
+  npc(z,{name:{ko:'민수',en:'Minsu',es:'Minsu'}, sheet:'boy', face:'boy', tx:13, ty:13, lines:{ko:[['축제가 좋아요!','chukjega joayo!','¡Me gusta el festival!']], en:[['I love the festival!','ai lav de fés-ti-val','¡Me encanta el festival!']]}});
+  npc(z,{name:{ko:'수아',en:'Sua',es:'Sua'}, sheet:'woman', face:'woman', tx:19, ty:13, lines:{ko:[['가을이에요.','gaeurieyo.','Es otoño.']], en:[["It's autumn.",'its ó-tom','Es otoño.']]}});
+  npc(z,{name:{ko:'도윤',en:'Doyun',es:'Doyun'}, sheet:'villager', face:'villager', tx:6, ty:12, lines:{ko:[['호박을 사요!','hobageul sayo!','¡Compro calabazas!']], en:[["I'm buying pumpkins!",'aim bái-ing pámp-kins','¡Compro calabazas!']]}});
+  // fuente, calabazas, bancos, faroles, barriles
+  z.props.push({k:'fountain',x:15,y:13,w:3,h:3}); rect(z.SOLID,15,13,3,3);
+  for(const [x,y] of [[9,9],[22,9],[9,16],[22,16],[7,8],[8,8],[24,13],[25,13],[12,6],[19,6]]) { z.props.push({k:'pumpkin',x,y}); z.SOLID[y][x]=1; }
+  for(const [x,y] of [[12,18],[19,18]]) { z.props.push({k:'bench',x,y,w:2,h:1}); rect(z.SOLID,x,y,2,1); }
+  for(const [x,y] of [[8,10],[23,10],[8,14],[23,14]]) { z.props.push({k:'lamp',x,y}); z.SOLID[y][x]=1; }
+  furnStamp(z,'barrel',13,9,1,1); furnStamp(z,'apples',18,9,1,1); furnStamp(z,'jars',13,16,1,1); furnStamp(z,'barrel',18,16,1,1);
+  z.bunting=[[9,7.2,22,7.2],[9,19.6,22,19.6],[9,7.2,9,19.6],[22,7.2,22,19.6]];
+  [[2,15],[5,18],[25,4],[27,17],[3,20],[24,20],[20,3],[8,3]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry'],1));
+  ZONES.market = z;
+})();
