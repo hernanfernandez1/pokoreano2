@@ -24,6 +24,36 @@ WEAPONS.forEach(w => SRC['w_'+w.id]='weap/'+w.id+'.png');
 FOES.forEach(f => SRC['foe_'+f.id]='foe/'+f.id+'.png');
 ['slash','cutx','claw','spark','orb'].forEach(n => SRC['fx_'+n]='fx/'+n+'.png'); SRC.arrow='weap/arrow.png'; SRC.bigchest='deco/bigchest.png';
 FURN.forEach(f => SRC['f_'+f.id]='furn/'+f.id+'.png');
+// ---------- Karol con piezas de Cute Fantasy (capas: cuerpo, zapatos, pantalón, remera, pelo + anteojos) ----------
+const KHAIR=['brown','black','blonde','ginger','grey','pink','mint'], KSHIRT=['white','pink','blue','orange','green','purple','black'], KPANTS=['blue','black','brown','pink','green'];
+const KOUT={sakura:{s:'pink'}, school:{s:'black',l:'black'}, sailor:{s:'blue',l:'blue'}, hanbok:{s:'orange',l:'red'}, black:{h:'black'}, pink:{h:'pink'}, mint:{h:'mint'}};
+const KP_=['base','shoes',...[1,2,3,4,5,6].flatMap(n=>['brown','black','blonde','ginger','grey'].map(c=>'h'+n+'_'+c)),...['white','pink','blue','orange','green','purple','black','red'].map(c=>'s_'+c),...['blue','black','brown','pink','green','red'].map(c=>'l_'+c)];
+KP_.forEach(n=>SRC['kp_'+n]='cf/p/'+n+'.png');
+function hueCanvas(src,dh,sat=1.2){ const c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const q=c.getContext('2d'); q.drawImage(src,0,0); const d=q.getImageData(0,0,c.width,c.height), p=d.data;
+  for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; let r=p[i]/255,g=p[i+1]/255,b=p[i+2]/255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0,s=0,l=(mx+mn)/2;
+    if(mx!==mn){ const dd=mx-mn; s=l>.5?dd/(2-mx-mn):dd/(mx+mn); h=mx===r?(g-b)/dd+(g<b?6:0):mx===g?(b-r)/dd+2:(r-g)/dd+4; h*=60; }
+    h=(h+dh+360)%360; s=Math.min(1,s*sat); const q2=l<.5?l*(1+s):l+s-l*s, pp=2*l-q2, f=t=>{ t=(t+1)%1; return t<1/6?pp+(q2-pp)*6*t:t<.5?q2:t<2/3?pp+(q2-pp)*(2/3-t)*6:pp; };
+    p[i]=f(h/360+1/3)*255; p[i+1]=f(h/360)*255; p[i+2]=f(h/360-1/3)*255; } q.putImageData(d,0,0); return c; }
+function composeKarol(){ if(!IMG.kp_base) return null; const L=S.look||{}, o=KOUT[S.outfit]||{};
+  const hc=o.h||KHAIR[L.hair||0], st=(L.style??4)+1, sc=o.s||KSHIRT[L.shirt||0], pc=o.l||KPANTS[L.pants||0];
+  const c=document.createElement('canvas'); c.width=384; c.height=384; const q=c.getContext('2d');
+  // piel
+  q.drawImage(IMG.kp_base,0,0); const sk=(LOOK.skin[L.skin||0]||{}).m||{};
+  if(sk.skin){ const d=q.getImageData(0,0,384,384), p=d.data, A=[246,202,159], B=[210,159,112], a=[parseInt(sk.skin.slice(0,2),16),parseInt(sk.skin.slice(2,4),16),parseInt(sk.skin.slice(4,6),16)], b=[parseInt(sk.skinS.slice(0,2),16),parseInt(sk.skinS.slice(2,4),16),parseInt(sk.skinS.slice(4,6),16)];
+    for(let i=0;i<p.length;i+=4){ if(p[i]===A[0]&&p[i+1]===A[1]&&p[i+2]===A[2]){ p[i]=a[0];p[i+1]=a[1];p[i+2]=a[2]; } else if(p[i]===B[0]&&p[i+1]===B[1]&&p[i+2]===B[2]){ p[i]=b[0];p[i+1]=b[1];p[i+2]=b[2]; } } q.putImageData(d,0,0); }
+  q.drawImage(IMG.kp_shoes,0,0); q.drawImage(IMG['kp_l_'+pc]||IMG.kp_l_blue,0,0); q.drawImage(IMG['kp_s_'+sc]||IMG.kp_s_white,0,0);
+  let hair=IMG['kp_h'+st+'_'+hc]; if(!hair){ const bl=IMG['kp_h'+st+'_blonde']; hair=hc==='pink'?hueCanvas(bl,-75,1.1):hc==='mint'?hueCanvas(bl,110,.9):IMG['kp_h'+st+'_brown']; } q.drawImage(hair,0,0);
+  // anteojos: se buscan los ojos en el cuerpo base de cada cuadro
+  const bc=document.createElement('canvas'); bc.width=bc.height=384; const bq=bc.getContext('2d'); bq.drawImage(IMG.kp_base,0,0); const bd=bq.getImageData(0,0,384,384).data, at=(x,y)=>{ const i=(y*384+x)*4; return [bd[i],bd[i+1],bd[i+2],bd[i+3]]; }, dark=p=>p[3]&&p[0]===14&&p[1]===7&&p[2]===27;
+  for(let r=0;r<6;r++) for(let f=0;f<6;f++){ const ox=f*64, oy=r*64, eyes=[];
+    for(let y=18;y<34;y++) for(let x=22;x<42;x++){ const p=at(ox+x,oy+y), l=at(ox+x-1,oy+y), rr=at(ox+x+1,oy+y); if(dark(p)&&l[3]&&!dark(l)&&rr[3]&&!dark(rr)) eyes.push([x,y]); }
+    if(!eyes.length) continue; const ys=Math.min(...eyes.map(e=>e[1])), xs=[...new Set(eyes.map(e=>e[0]))];
+    q.fillStyle='#3a2a4a'; for(const x of xs){ q.fillRect(ox+x-1,oy+ys-1,3,1); q.fillRect(ox+x-1,oy+ys+2,3,1); q.fillRect(ox+x-1,oy+ys-1,1,4); q.fillRect(ox+x+1,oy+ys-1,1,4); q.fillStyle='rgba(190,230,255,.85)'; q.fillRect(ox+x+1-1,oy+ys,0,0); q.fillStyle='#3a2a4a'; }
+    if(xs.length===2) q.fillRect(ox+xs[0]+2,oy+ys,xs[1]-xs[0]-3,1); else q.fillRect(ox+xs[0]+2,oy+ys,2,1);
+    q.fillStyle='#d8f0ff'; for(const x of xs) q.fillRect(ox+x+1,oy+ys,1,1); }
+  return c; }
+function karolFaceCF(){ const k=IMG.karolcf; if(!k) return null; const c=document.createElement('canvas'); c.width=c.height=20; const q=c.getContext('2d'); q.fillStyle='#2c2a3e'; q.fillRect(0,0,20,20); q.drawImage(k,22,16,20,20,0,1,20,20); return c.toDataURL(); }
+
 ['n_bruno','n_katy','n_chloe','n_bob','n_buba','n_fin','n_jack','n_mike','a_chicken','a_duck','a_cow','a_pig','a_sheep','d_scare','d_bench','d_hay','d_trough','d_barrel','d_well','d_lamp','d_sign','d_flower','d_decor','d_wfence','d_hive','h_home','h_lime','h_shop','h_fish','h_church','h_green','grass','gm1','gm2','gm3','gm4','path','pathdeco','water','wateranim','cobble','farm','fence','oak','oakbig','spruce','birch','fruit','tuft1','tuft2','tuft3','fl1','fl2','fl3','fl4','fl5','fl6','fl7','fl8'].forEach(n => SRC['cf_'+n]='cf/'+n+'.png');
 const CFACE={};
 const face = n => { if(n&&n.startsWith('cf_n_')){ if(CFACE[n]) return CFACE[n]; const im=IMG[n]; if(!im) return 'assets/char/villager_face.png'; const c=document.createElement('canvas'); c.width=c.height=20; const q=c.getContext('2d'); q.fillStyle='#e9c48a'; q.fillRect(0,0,20,20); q.drawImage(im,22,14,20,20,0,2,20,20); return CFACE[n]=c.toDataURL(); } return 'assets/char/'+n+'_face.png'; };
@@ -80,7 +110,7 @@ function recolor(img, map){ const c=document.createElement('canvas'); c.width=im
   for(const k in map){ const f=KP[k], t=map[k]; M[parseInt(f,16)]=[parseInt(t.slice(0,2),16),parseInt(t.slice(2,4),16),parseInt(t.slice(4,6),16)]; }
   for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const k=(p[i]<<16)|(p[i+1]<<8)|p[i+2]; const t=M[k]; if(t){ p[i]=t[0]; p[i+1]=t[1]; p[i+2]=t[2]; } }
   g.putImageData(d,0,0); return c; }
-function applyOutfit(){ const o=OUTFITS.find(o=>o.id===S.outfit)||OUTFITS[0], m={...lookMap(),...o.map}; IMG.karol=recolor(IMG.karolBase,m); KAROL=recolor(IMG.karolFaceBase,m).toDataURL(); }
+function applyOutfit(){ const o=OUTFITS.find(o=>o.id===S.outfit)||OUTFITS[0], m={...lookMap(),...o.map}; IMG.karol=recolor(IMG.karolBase,m); KAROL=recolor(IMG.karolFaceBase,m).toDataURL(); const kc=composeKarol(); if(kc){ IMG.karolcf=kc; P.cf=1; P.sheet='karolcf'; KAROL=karolFaceCF()||KAROL; } }
 
 // ---------- suelo (se dibuja una vez por zona) ----------
 function dockDir(z,x,y){ z._dk=z._dk||{}; const k=x+','+y; if(k in z._dk) return z._dk[k];
@@ -236,6 +266,10 @@ function drawChar(c, cx, cy){
     else X.drawImage(img,fr*fw,0,fw,fh,x0,y0,fw,fh);
     if(c.pet&&c.love>0) X.drawImage(IMG.heart,x0+1,y0-13);
     return; }
+  if(c===P&&IMG.karolcf){ const r0={d:0,l:1,r:1,u:2}[c.dir]||0, row=(c.mv?3:0)+r0, fr=Math.floor(anim*(c.mv?10:5))%6, x0=Math.round(c.px-cx-24), y0=Math.round(c.py-cy-34);
+    if(RT.inv>0&&Math.floor(RT.inv*16)%2) return;
+    if(c.dir==='l'){ X.save(); X.translate(x0+64,y0); X.scale(-1,1); X.drawImage(IMG.karolcf,fr*64,row*64,64,64,0,0,64,64); X.restore(); } else X.drawImage(IMG.karolcf,fr*64,row*64,64,64,x0,y0,64,64);
+    drawAcc(X,x0+22,y0+18+(fr%2),c.dir); return; }
   if(c.cf){ const r0={d:0,l:1,r:1,u:2}[c.dir]||0, row=(c.mv?3:0)+r0, fr=Math.floor(anim*(c.mv?10:5))%6, x0=Math.round(c.px-cx-24), y0=Math.round(c.py-cy-34);
     if(c.dir==='l'){ X.save(); X.translate(x0+64,y0); X.scale(-1,1); X.drawImage(img,fr*64,row*64,64,64,0,0,64,64); X.restore(); } else X.drawImage(img,fr*64,row*64,64,64,x0,y0,64,64); return; }
   const col={d:0,u:1,l:2,r:3}[c.dir], rows=img.height/16, fr=(c===P&&RT.swing>0&&Z.dun&&rows>4)?4:c.mv?Math.floor(anim*8)%4%rows:0;
@@ -597,7 +631,7 @@ function drawBattle(){
     if(!blink&&sc>0){ const w=16*sc; X.drawImage(img,0,fr*16,16,16,Math.round(176-w/2)+ox,Math.round(62-w+2+Math.sin(anim*3)*1.5),w,w); }
     if(B.shiny&&!B.cap){ X.fillStyle='#fff6a0'; for(let i=0;i<5;i++){ const a=anim*2+i*1.3; if(Math.sin(a*3)>.3) X.fillRect(Math.round(176+Math.cos(a)*22),Math.round(40+Math.sin(a*1.7)*16),2,2); } }
     if(B.cap>0){ X.fillStyle='#fff6a0'; for(let i=0;i<8;i++){ const a=i/8*6.28+anim*4, r=10+B.cap*22; X.fillRect(Math.round(176+Math.cos(a)*r),Math.round(50+Math.sin(a)*r),2,2); } } }
-  const px=B.phit>0?Math.round(Math.sin(B.phit*60)*3):0; X.drawImage(IMG.karol,16,Math.floor(anim*2)%2*16,16,16,38+px,60,48,48);
+  const px=B.phit>0?Math.round(Math.sin(B.phit*60)*3):0; if(IMG.karolcf) X.drawImage(IMG.karolcf,(Math.floor(anim*5)%6)*64+20,128+14,24,30,38+px,48,48,60); else X.drawImage(IMG.karol,16,Math.floor(anim*2)%2*16,16,16,38+px,60,48,48);
   if(!B.final&&(B.kind==='foe'||B.kind==='gym')){ const wi=IMG['w_'+S.weapon]; if(wi){ X.save(); X.translate(82+px,84); X.rotate(B.hit>0?-.9+B.hit:.5); X.drawImage(wi,-wi.width,-wi.height,wi.width*2,wi.height*2); X.restore(); } }
   if(S.partner){ const im=mateSheet(S.partner); if(im) X.drawImage(im,16,(Math.floor(anim*4)%4)*16,16,16,92,76+Math.round(Math.sin(anim*3)*2),28,28); }
   else if(PET){ const img=IMG[PET.sheet], fw=img.width/2; X.drawImage(img,(Math.floor(anim*3)%2)*fw,0,fw,img.height,92,100-img.height,fw,img.height); }
@@ -1271,7 +1305,7 @@ function drawTitle(){ const W=VW, H=VH, tall=H>200, hz=Math.round(tall?H*.55:H*.
   { const sx=Math.round(W*.6)+48, sy=hz-42; for(let i=0;i<4;i++){ const t=(anim*.5+i/4)%1; X.fillStyle=`rgba(240,240,250,${.7*(1-t)})`; const r=2+t*4; X.fillRect(Math.round(sx+t*10-r/2),Math.round(sy-t*26-r/2),Math.round(r),Math.round(r)); } }
   const fr=Math.floor(anim*3)%2, ky=hz-14+(fr?-1:0);
   X.fillStyle='rgba(0,0,0,.25)'; X.beginPath(); X.ellipse(W*.27,hz+20,22,4,0,0,7); X.fill();
-  if(IMG.karol) X.drawImage(IMG.karol,0,0,16,16,Math.round(W*.27)-24,ky-18,48,48);
+  if(IMG.karolcf) X.drawImage(IMG.karolcf,(Math.floor(anim*5)%6)*64+20,14,24,30,Math.round(W*.27)-24,ky-24,48,60); else if(IMG.karol) X.drawImage(IMG.karol,0,0,16,16,Math.round(W*.27)-24,ky-18,48,48);
   const mid=S.partner||'slime', mi=IMG['m_'+mid]; if(mi) X.drawImage(mi,0,(Math.floor(anim*4)%4)*16,16,16,Math.round(W*.27)+22,ky+6+Math.round(Math.sin(anim*3)*2),24,24);
   if(IMG.pet_cat) X.drawImage(IMG.pet_cat,(Math.floor(anim*3)%2)*16,0,16,16,Math.round(W*.27)-46,ky+12,20,20);
   X.fillStyle='#ffc6d6'; TPET.forEach(p=>{ p.y+=p.v/80; p.x+=Math.sin(anim+p.s)*.4; if(p.y>H){ p.y=-4; p.x=Math.random()*W; } X.fillRect(Math.round(p.x),Math.round(p.y),2,1); });
@@ -1439,19 +1473,20 @@ const LOOK={
   skin:[{es:'Clara',m:{}},{es:'Durazno',m:{skin:'f5d0b0',skinS:'e0a888'}},{es:'Trigueña',m:{skin:'d9a06e',skinS:'b87a4e'}},{es:'Morena',m:{skin:'a8704a',skinS:'84522f'}},{es:'Oscura',m:{skin:'7a4a2e',skinS:'5a321c'}}],
   shirt:[{es:'Blanca',m:{}},{es:'Rosa',m:{shirt:'ffc4d8',shirtS:'e895b5'}},{es:'Celeste',m:{shirt:'a8dcff',shirtS:'6ab0e8'}},{es:'Amarilla',m:{shirt:'ffe27a',shirtS:'e8b840'}},{es:'Verde',m:{shirt:'a8e6a0',shirtS:'6cbf64'}},{es:'Lila',m:{shirt:'d4b8ff',shirtS:'a88ae0'}},{es:'Negra',m:{shirt:'3a3550',shirtS:'25213a'}}],
   pants:[{es:'Jean',m:{}},{es:'Negro',m:{pants:'2b2a3a',pantsL:'4a4860'}},{es:'Beige',m:{pants:'c8a878',pantsL:'e0c898'}},{es:'Rosa',m:{pants:'e5799b',pantsL:'ffa8c0'}},{es:'Verde',m:{pants:'4a7a4a',pantsL:'6fa06a'}}],
+  style:[{es:'Corto'},{es:'Flequillo'},{es:'Cresta'},{es:'Media melena'},{es:'Largo'},{es:'Rodete'}],
   acc:[{es:'Nada'},{es:'Moño rojo',c:'e5395b'},{es:'Moño celeste',c:'5bb6ff'},{es:'Flor',c:'ff9cc8',f:1},{es:'Flor amarilla',c:'ffd34d',f:1}]};
-const LROWS=[['hair','💇','Pelo'],['skin','🖐️','Piel'],['shirt','👕','Remera'],['pants','👖','Pantalón'],['acc','🎀','Accesorio']];
+const LROWS=[['style','💁','Peinado'],['hair','💇','Pelo'],['skin','🖐️','Piel'],['shirt','👕','Remera'],['pants','👖','Pantalón'],['acc','🎀','Accesorio']];
 let CC=null;
 function lookMap(){ const L=S.look||{}, m={}; for(const k of ['hair','skin','shirt','pants']) Object.assign(m,(LOOK[k][L[k]||0]||LOOK[k][0]).m); return m; }
 function lookOK(k,i){ const o=LOOK[k][i]; return !o.need||S.outfits.includes(o.need); }
-function openCreator(done){ S.look=S.look||{hair:0,skin:0,shirt:0,pants:0,acc:0}; CC={sel:0, done, back:{...S.look}}; mode='creator'; $('cc').hidden=false; $('hotbar').hidden=true; renderCC(); sfx('accept'); }
+function openCreator(done){ S.look=S.look||{hair:0,skin:0,shirt:0,pants:0,acc:0}; if(S.look.style==null) S.look.style=4; CC={sel:0, done, back:{...S.look}}; mode='creator'; $('cc').hidden=false; $('hotbar').hidden=true; renderCC(); sfx('accept'); }
 function renderCC(){ const L=S.look;
-  $('ccrows').innerHTML=LROWS.map(([k,ic,es],i)=>{ const o=LOOK[k][L[k]||0], sw=o.m?(o.m.hairL||o.m.skin||o.m.shirt||o.m.pants):o.c; const base={hair:'c08a4e',skin:'f2c39a',shirt:'ffffff',pants:'3d6fb3'}[k];
+  $('ccrows').innerHTML=LROWS.map(([k,ic,es],i)=>{ const o=LOOK[k][L[k]??(k==='style'?4:0)], sw=o.m?(o.m.hairL||o.m.skin||o.m.shirt||o.m.pants):o.c; const base={hair:'c08a4e',skin:'f2c39a',shirt:'ffffff',pants:'3d6fb3'}[k];
     return `<div class="ccr ${CC.sel===i?'sel':''}" data-i="${i}"><b>${ic} ${es}</b><button data-d="-1" aria-label="Anterior">◀</button><span><i style="background:#${sw||base||'0000'}${k==='acc'&&!o.c?';opacity:0':''}"></i>${esc(o.es)}</span><button data-d="1" aria-label="Siguiente">▶</button></div>`; }).join('')
     +`<button class="m2big ${CC.sel===LROWS.length?'sel':''}" id="ccok">✔ ¡Listo!</button>`;
   $('ccrows').querySelectorAll('.ccr').forEach(r=>{ r.onclick=()=>{ CC.sel=+r.dataset.i; renderCC(); }; r.querySelectorAll('button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); CC.sel=+r.dataset.i; ccChange(+b.dataset.d); }); });
   $('ccok').onclick=ccDone; applyOutfit(); }
-function ccChange(d){ const k=LROWS[CC.sel][0], n=LOOK[k].length; let i=S.look[k]||0; do{ i=(i+d+n)%n; } while(!lookOK(k,i)); S.look[k]=i; sfx('move'); renderCC(); }
+function ccChange(d){ const k=LROWS[CC.sel][0], n=LOOK[k].length; let i=S.look[k]??(k==='style'?4:0); do{ i=(i+d+n)%n; } while(!lookOK(k,i)); S.look[k]=i; sfx('move'); renderCC(); }
 function ccDone(){ $('cc').hidden=true; mode='world'; sfx('accept'); applyOutfit(); save(); const d=CC.done; CC=null; showHotbar(); if(d) d(); else toast('✨ ¡Nuevo look!'); }
 function ccPress(k){ if(k==='u'||k==='d'){ CC.sel=(CC.sel+(k==='u'?LROWS.length:1))%(LROWS.length+1); sfx('move'); renderCC(); }
   else if(k==='l'||k==='r'){ if(CC.sel<LROWS.length) ccChange(k==='l'?-1:1); }
@@ -1460,6 +1495,7 @@ function ccPress(k){ if(k==='u'||k==='d'){ CC.sel=(CC.sel+(k==='u'?LROWS.length:
 function drawCCPreview(){ const c=$('ccv'); if(!c||!IMG.karol) return; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.clearRect(0,0,64,64);
   const dirs=['d','l','u','r'], dir=dirs[Math.floor(anim/1.4)%4], col={d:0,u:1,l:2,r:3}[dir], fr=Math.floor(anim*6)%4;
   g.fillStyle='rgba(90,40,0,.25)'; g.beginPath(); g.ellipse(32,58,14,3,0,0,7); g.fill();
+  if(IMG.karolcf){ const r0={d:0,l:1,r:1,u:2}[dir], row=3+r0; g.save(); if(dir==='l'){ g.translate(64,0); g.scale(-1,1); } g.drawImage(IMG.karolcf,fr*64+20,row*64+14,24,30,8,4,40,50); g.restore(); return; }
   g.save(); g.scale(3,3); g.translate(2.6,1.5); g.drawImage(IMG.karol,col*16,fr*16,16,16,0,0,16,16); drawAcc(g,0,0,dir); g.restore(); }
 function drawAcc(g,x,y,dir){ const a=LOOK.acc[S.look?.acc||0]; if(!a||!a.c) return; const ax=x+(dir==='l'?3:dir==='r'?9:10), ay=y+1;
   g.fillStyle='#'+a.c; if(a.f){ g.fillRect(ax+1,ay,1,1); g.fillRect(ax,ay+1,3,1); g.fillRect(ax+1,ay+2,1,1); g.fillStyle='#fff7a8'; g.fillRect(ax+1,ay+1,1,1); }
@@ -1655,7 +1691,7 @@ function start(d){
   Object.assign(S, saved, d&&d.caught?d:{});
   S.items={potion:1,cookie:0,dict:2,...S.items}; for(const k of ['talked','inv','fishdex','chests','plots','req','cards','lesson']) S[k]=S[k]||{};
   for(const k of ['seen','medals','pets','caught']) S[k]=S[k]||[]; S.outfits=S.outfits||['classic']; S.outfit=S.outfit||'classic'; if(S.voice==null) S.voice=1;
-  for(const k of ['side','sideSeen','ach','att','glv','dgs']) S[k]=S[k]||{}; S.weapons=S.weapons||['stick']; S.visited=S.visited||{}; S.visited.village=1; S.since=S.since||Date.now(); S.hangul=S.hangul||{}; ensureDaily(); S.ctrl=S.ctrl||'pad'; applyCtrl(); applyView(); S.weapon=S.weapon||'stick'; S.furn=S.furn||['bed_y']; S.bed=S.bed||'bed_y'; S.placed=S.placed||{};
+  for(const k of ['side','sideSeen','ach','att','glv','dgs']) S[k]=S[k]||{}; S.weapons=S.weapons||['stick']; S.visited=S.visited||{}; S.visited.village=1; S.since=S.since||Date.now(); S.hangul=S.hangul||{}; ensureDaily(); S.ctrl=S.ctrl||'joy'; applyCtrl(); applyView(); S.weapon=S.weapon||'stick'; S.furn=S.furn||['bed_y']; S.bed=S.bed||'bed_y'; S.placed=S.placed||{};
   S.wordsBy=S.wordsBy||{ko:[],en:[]}; S.wrongBy=S.wrongBy||{ko:[],en:[]}; if(saved.words&&!saved.wordsBy) S.wordsBy.ko=saved.words;
   if(saved.started&&!saved.lang) S.lang='ko';
   if(S.lang) LG=S.lang;
