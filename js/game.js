@@ -181,10 +181,19 @@ function fillPat(){ if(Z.id in FILLP) return FILLP[Z.id]; let c=null;
     else { q.fillStyle=Z.ground==='dark'?'#2f5a2c':'#3f7a3a'; q.fillRect(0,0,64,32); const im=Z.id==='forest'?IMG.natureA||IMG.nature:IMG.nature; q.drawImage(im,...PIECE.treeRound,0,0,32,32); q.drawImage(IMG.nature,...PIECE.treePine,32,0,32,32); } }
   return FILLP[Z.id]=c?X.createPattern(c,'repeat'):null; }
 function blitGround(cx,cy){ const gc=groundCache[Z.id]; if(!gc) return;
-  if(cy<0||cy+VH>gc.height||cx<0||cx+VW>gc.width){ const pt=fillPat(); if(pt){ X.save(); X.translate(-cx,-cy); X.fillStyle=pt; X.fillRect(cx,cy,VW,VH);
-      if(cy+VH>gc.height) for(let x=0;x<MW;x++) if(Z.PATH[MH-1][x]||Z.DOCK[MH-1][x]) for(let y=gc.height;y<cy+VH;y+=T) X.drawImage(gc,x*T,gc.height-T,T,T,x*T,y,T,T);
-      X.restore(); } else { X.fillStyle={light:'#4f8a3c',dark:'#36602f',sand:'#e3c48a'}[Z.ground]||'#141020'; X.fillRect(0,0,VW,VH); } }
-  const sx=Math.max(0,cx), sy=Math.max(0,cy), ex=Math.min(gc.width,cx+VW), ey=Math.min(gc.height,cy+VH); if(ex>sx&&ey>sy) X.drawImage(gc,sx,sy,ex-sx,ey-sy,sx-cx,sy-cy,ex-sx,ey-sy); }
+  const out=cy<0||cy+VH>gc.height||cx<0||cx+VW>gc.width;
+  if(out){ X.fillStyle={light:'#4f8a3c',dark:'#36602f',sand:'#e3c48a'}[Z.ground]||'#141020'; X.fillRect(0,0,VW,VH); }
+  const sx=Math.max(0,cx), sy=Math.max(0,cy), ex=Math.min(gc.width,cx+VW), ey=Math.min(gc.height,cy+VH); if(ex>sx&&ey>sy) X.drawImage(gc,sx,sy,ex-sx,ey-sy,sx-cx,sy-cy,ex-sx,ey-sy);
+  if(out&&!Z.indoor&&!Z.dun&&!Z.dark&&cy+VH>gc.height){ const mh=gc.height;
+    // el suelo sigue: se repite la última fila del mapa (pasto, camino o mar)
+    for(let y=mh;y<cy+VH;y+=T) X.drawImage(gc,sx,mh-T,ex-sx,T,sx-cx,y-cy,ex-sx,T);
+    const sea=Z.WATER[MH-1].filter(Boolean).length>MW/2; if(sea) return;
+    const open=[]; for(let x=0;x<MW;x++) if(Z.PATH[MH-1][x]||Z.DOCK[MH-1][x]) open.push(x*T);
+    const kinds=Z.id==='forest'?['treePine','treeRound','treePine']:['treeRound','treePine','treeCherry','treeLime'];
+    for(let r=0;mh-10+r*20<cy+VH+8;r++){ const y=mh-10+r*20;
+      for(let x=-24+(r%2)*16;x<MW*T+8;x+=30){ if(open.some(px=>x+30>px-6&&x<px+T+6)) continue; if(x-cx<-34||x-cx>VW+2) continue;
+        const h=(x*7+r*13)&1023, k=kinds[h%kinds.length], im=Z.id==='forest'&&h%3===0&&IMG.natureA?IMG.natureA:IMG.nature;
+        X.drawImage(im,...PIECE[k],x-cx,y-cy,32,32); } } } }
 function camera(){ const c=camera0(); if(RT.shake>0&&Z.dun){ c[0]+=Math.round((Math.random()-.5)*4); c[1]+=Math.round((Math.random()-.5)*4); } return c; }
 function camera0(){ if(Z.indoor) return [Math.round((Z.cw*T-VW)/2), Math.round(Math.min(0,(Z.ch*T-VHV)/2))];
   { const mh=MH*T, cx=Math.round(Math.max(0,Math.min(MW*T-VW,P.px+8-VW/2))), cy=mh<=VHV?Math.round((mh-VHV)/2):Math.round(Math.max(0,Math.min(mh-VHV,P.py+8-VHV/2))); return [cx,cy]; } return [Math.round(Math.max(0,Math.min(MW*T-VW,P.px+8-VW/2))), Math.round(Math.max(0,Math.min(MH*T-VH,P.py+8-VH/2)))]; }
