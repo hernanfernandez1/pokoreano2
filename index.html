@@ -348,6 +348,37 @@ body.pc .console{justify-content:center}
 .ccr span{display:flex;align-items:center;gap:.4em;justify-content:center;white-space:nowrap}
 .ccr i{width:calc(var(--px)*7);height:calc(var(--px)*7);border:calc(var(--px)*1) solid #5c2400;display:inline-block}
 #ccok{margin-top:auto}#ccok.sel{filter:brightness(1.12) drop-shadow(0 0 calc(var(--px)*3) #ffd34d)}
+
+/* etiquetas de palabras sobre monstruos */
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wtag{position:absolute;transform:translate(-50%,-100%);background:#fff2d6;color:#3a1e08;border:calc(var(--px)*.8) solid #5c2400;border-radius:calc(var(--px)*2.5);padding:0 calc(var(--px)*2.5);font:400 calc(var(--px)*7.5)/1.25 Jua,sans-serif;white-space:nowrap;box-shadow:0 calc(var(--px)*1) 0 rgba(60,25,0,.45)}
+.wtag::after{content:"";position:absolute;left:50%;bottom:calc(var(--px)*-2.2);width:calc(var(--px)*2.5);height:calc(var(--px)*2.5);background:inherit;border:inherit;border-width:0 calc(var(--px)*.8) calc(var(--px)*.8) 0;transform:translateX(-50%) rotate(45deg)}
+.wtag.tgt{background:#ffe08a;border-color:#b8741a}
+.wtag.angry{background:#e5395b;color:#fff;border-color:#7a1830;animation:shakeT .25s}
+@keyframes shakeT{25%{margin-left:calc(var(--px)*-1.5)}75%{margin-left:calc(var(--px)*1.5)}}
+/* barra rápida grande */
+#hotbar button{width:calc(var(--px)*24);height:calc(var(--px)*24)}
+#hotbar img{width:calc(var(--px)*15);height:calc(var(--px)*15)}
+#hotbar i{position:absolute;right:calc(var(--px)*1);bottom:0;font:700 calc(var(--px)*7)/1 "Pixelify Sans";font-style:normal;color:#fff;text-shadow:0 1px #3a2a2a,1px 0 #3a2a2a,-1px 0 #3a2a2a,0 -1px #3a2a2a}
+/* pantalla completa sin fondo negro (vertical) */
+.full #scr{position:relative}
+@media (orientation:portrait){ body.full:not(.pc) .console{padding:0} body.full:not(.pc) .ctrls{background:none} body.full:not(.pc) .joy,body.full:not(.pc) .dpad,body.full:not(.pc) .ab,body.full:not(.pc) .mid{opacity:.82} body.full:not(.pc) .pill{color:#fff;text-shadow:0 1px 2px #000} }
+/* mapa del mundo */
+#m2body.wm{padding:0;overflow:hidden}
+.wmap{position:relative;width:100%;height:100%;min-height:calc(var(--px)*110);background:radial-gradient(circle at 30% 30%,#bfe3a0,#8cc46a 60%,#6aa85a);border-radius:calc(var(--px)*2)}
+.wmap::before{content:"";position:absolute;right:0;top:0;bottom:0;width:6%;background:linear-gradient(90deg,transparent,#7cc8ff)}
+.wmap svg{position:absolute;inset:0;width:100%;height:100%}
+.wmap line{stroke:#c98a4b;stroke-width:2.2;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;stroke-width:calc(var(--px)*2.2)}
+.wnode{position:absolute;transform:translate(-50%,-50%);width:30%;display:flex;flex-direction:column;align-items:center;cursor:pointer;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/wood/slot.png) 4 fill stretch;padding:calc(var(--px)*1);image-rendering:pixelated}
+.wnode img{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border:calc(var(--px)*.8) solid #5c2400}
+.wnode i{width:100%;aspect-ratio:4/3;display:grid;place-items:center;background:#5a4a3a;color:#fff;font:700 1.4em "Pixelify Sans";font-style:normal}
+.wnode b{font-size:.8em;line-height:1.1;margin-top:3%;color:#3a1e08;text-align:center}
+.wnode small{font:400 .7em Jua,sans-serif;color:#8a4f24}
+.wnode.sel{border-image-source:url(assets/ui/wood/slotsel.png);transform:translate(-50%,-50%) scale(1.08);z-index:2}
+.wnode.lock{opacity:.6}
+.wnode em{position:absolute;top:-22%;font-style:normal;font-size:1.3em;animation:bob 1s ease-in-out infinite}
+#bmic.on{animation:blink .6s steps(2) infinite}
+.say.mic{font-size:1.1em}
 </style>
 </head>
 <body>
@@ -357,6 +388,7 @@ body.pc .console{justify-content:center}
   <div class="lbl"><span>DOT MATRIX · COLOR</span><span>POKOREANO 2.0</span></div>
   <div id="scr">
    <canvas id="c" width="240" height="160"></canvas>
+   <div id="tags"></div>
    <div class="ov">
     <div id="hud" class="box" hidden></div>
     <div id="toast" class="box" hidden></div>
