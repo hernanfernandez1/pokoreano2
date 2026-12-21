@@ -89,8 +89,8 @@ const ZONES = {};
   border(z, ['treeRound','treePine','treeLime','treeRound'], {n:[14,16], e:[11], w:[11], s:[14,16]});
   // casas (puertas en la fila 6, entradas en filas 7-8)
   building(z, 3, 4, 'houseOrange', {type:'home'}, {ko:['카롤의 집','karol-ui jip','Casa de Karol: descansar y guardar.'], en:["Karol's house",'károls jaus','Casa de Karol: descansar y guardar.']});
-  building(z, 9, 4, 'houseBeige', {type:'furniture'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
-  building(z, 18,4, 'shop', {type:'shop'}, {ko:['상점','sangjeom','Tienda: pociones, semillas, ropa y mascotas.'], en:['Shop','shop','Tienda: pociones, semillas, ropa y mascotas.']});
+  building(z, 9, 4, 'houseBeige', {type:'enter', to:'in_furn'}, {ko:['가구점','gagujeom','Mueblería de la mamá de Jiwoo.'], en:['Furniture shop','fér-ni-chur shop','Mueblería de la mamá de Jiwoo.']});
+  building(z, 18,4, 'shop', {type:'enter', to:'in_shop'}, {ko:['상점','sangjeom','Tienda: pociones, semillas, ropa y mascotas.'], en:['Shop','shop','Tienda: pociones, semillas, ropa y mascotas.']});
   building(z, 24,4, 'houseRed', {type:'dungeon', dg:'dg1'}, {ko:['한글 체육관','hangeul cheyukgwan','Gimnasio 1. Líder: Capitán Mapache.'], en:['Sounds Gym','sáunds yim','Gimnasio 1. Líder: Capitán Mapache.']});
   rect(z.PATH,4,7,2,4); rect(z.PATH,10,7,2,2); rect(z.PATH,18,7,2,2); rect(z.PATH,25,7,2,4);
   // plaza: pozo, tablón, máquina, bancos, faroles
@@ -300,7 +300,7 @@ ZONES.village.links.s = 'beach';
   rect(z.STONE,0,11,32,2); rect(z.STONE,9,7,14,12); rect(z.STONE,14,2,2,5); rect(z.STONE,4,7,2,4);
   border(z, ['treeRound','treeCherry','treeRound'], {e:[11], w:[11]}); rect(z.PATH,0,11,9,2);
   for(const o of z.OBJ) if(o.img==='nature') o.img='natureA';
-  building(z, 3, 4, 'houseBeige', {type:'shop'}, {ko:['시장','sijang','Mercado: comprá semillas, pociones y más.'], en:['Market','már-ket','Mercado: comprá semillas, pociones y más.']});
+  building(z, 3, 4, 'houseBeige', {type:'enter', to:'in_market'}, {ko:['시장','sijang','Mercado: comprá semillas, pociones y más.'], en:['Market','már-ket','Mercado: comprá semillas, pociones y más.']});
   // puestos (mostrador 3x1) con vendedores detrás
   const stall=(x,y,v)=>{ z.props.push({k:'stall',x,y,w:3,h:1,v}); rect(z.SOLID,x,y,3,1); };
   stall(10,9,'veg'); stall(19,9,'fruit'); stall(10,16,'fish'); stall(19,16,'flower');
@@ -330,7 +330,7 @@ ZONES.village.links.s = 'beach';
   z.ICE=grid(0); z.ice=z.ICE;
   rect(z.PATH,18,11,14,2); rect(z.PATH,11,8,9,7); rect(z.PATH,8,7,3,3); rect(z.PATH,14,15,2,5);
   border(z, ['treePine','treePine','treeRound'], {e:[11]});
-  building(z, 6, 3, 'ginger', {type:'shop'}, {ko:['과자집','gwajajip','Casita de jengibre: tienda de golosinas y regalos.'], en:['Gingerbread house','yín-yer-bred jaus','Casita de jengibre: tienda de golosinas y regalos.']});
+  building(z, 6, 3, 'ginger', {type:'enter', to:'in_ginger'}, {ko:['과자집','gwajajip','Casita de jengibre: tienda de golosinas y regalos.'], en:['Gingerbread house','yín-yer-bred jaus','Casita de jengibre: tienda de golosinas y regalos.']});
   // árbol de Navidad y regalos en la plaza
   S_('cf_x_decor',64,0,32,48,15,10,[15,10,2,1]);
   for(const [x,y,i] of [[14,11,0],[17,11,1],[13,10,2],[18,10,3],[16,12,5]]) S_('cf_x_decor',(i%4)*16,16+Math.floor(i/4)*16,16,16,x,y,[x,y,1,1]);
@@ -354,3 +354,39 @@ ZONES.village.links.s = 'beach';
   z.OBJ=z.OBJ.filter(o=>!(o.img==='nature'&&o.s[2]<=16&&(z.ICE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.PATH[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
   ZONES.snow = z;
 })();
+
+// ---------------- Interiores de tiendas ----------------
+function interior(id, name, exit, build){
+  const z = makeZone(id, {name, ground:'light', music:'shop', indoor:1, cw:12, ch:9, seed:5, cfin:1});
+  z.EXIT = {xs:[5,6], y:8, ...exit};
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) z.SOLID[y][x] = (x>=z.cw||y>=z.ch||y<2) ? 1 : 0;
+  z.F=(img,sx,sy,sw,sh,tx,ty,sol)=>stamp(z,'cf_i_'+img,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol);
+  z.counter=(x,y,w)=>{ for(let i=0;i<w;i+=2) z.F('furniture_other',0,30,32,18,x+i,y,[x+i,y,2,1]); z.props.push({k:'counter',x,y,w,h:1}); };
+  build(z); ZONES[id]=z;
+}
+interior('in_shop', {ko:'상점', en:'Shop', es:'Tienda'}, {to:'village', tx:18, ty:7}, z => {
+  z.F('windows',0,7,16,22,3,1,null); z.F('windows',0,7,16,22,8,1,null);
+  z.F('bookshelves',16,0,32,32,0,2,[0,2,2,1]); z.F('bookshelves',16,0,32,32,10,2,[10,2,2,1]); z.F('bookshelves',64,0,32,32,1,6,[1,6,2,1]);
+  z.counter(3,4,6); z.F('house_plants',64,0,16,32,9,4,[9,4,1,1]); z.F('house_plants',64,0,16,32,2,4,[2,4,1,1]);
+  z.F('carpets',0,384,48,48,4,7,null); z.F('clocks',0,0,16,32,11,6,[11,6,1,1]);
+  npc(z,{name:{ko:'상점 주인',en:'Shopkeeper',es:'Vendedora'}, sheet:'cf_n_chloe', face:'cf_n_chloe', cf:1, still:1, keeper:'gen', tx:5, ty:3, lines:{ko:[['어서 오세요!','eoseo oseyo!','¡Bienvenida!']], en:[['Welcome!','uél-kam!','¡Bienvenida!']]}});
+});
+interior('in_furn', {ko:'가구점', en:'Furniture shop', es:'Mueblería'}, {to:'village', tx:10, ty:7}, z => {
+  z.F('windows',0,7,16,22,2,1,null); z.F('windows',0,7,16,22,9,1,null); z.F('fireplaces',0,0,32,48,5,2,[5,2,2,1]);
+  z.counter(1,4,4); z.F('tables',8,24,48,32,7,4,[7,4,3,1]); z.F('chairs',0,8,16,24,10,4,[10,4,1,1]);
+  z.F('bookshelves',16,0,32,32,9,6,[9,6,2,1]); z.F('house_plants',64,0,16,32,0,6,[0,6,1,1]); z.F('carpets',0,144,48,48,4,7,null);
+  npc(z,{name:{ko:'지우 엄마',en:"Jiwoo's mom",es:'Mamá de Jiwoo'}, sheet:'cf_n_buba', face:'cf_n_buba', cf:1, still:1, keeper:'furniture', tx:2, ty:3, lines:{ko:[['어서 오세요!','eoseo oseyo!','¡Bienvenida!']], en:[['Welcome!','uél-kam!','¡Bienvenida!']]}});
+});
+interior('in_market', {ko:'시장', en:'Market', es:'Mercado'}, {to:'market', tx:4, ty:7}, z => {
+  z.F('windows',0,7,16,22,3,1,null); z.F('windows',0,7,16,22,8,1,null);
+  z.counter(3,4,6); z.F('kitchen_furniture',0,0,48,32,0,2,[0,2,3,1]); z.F('bookshelves',16,0,32,32,10,2,[10,2,2,1]);
+  z.F('house_plants',64,0,16,32,11,5,[11,5,1,1]); z.F('carpets',0,336,48,48,4,7,null);
+  npc(z,{name:{ko:'시장 아저씨',en:'Market man',es:'Don Mercado'}, sheet:'cf_n_bob', face:'cf_n_bob', cf:1, still:1, keeper:'gen', tx:5, ty:3, lines:{ko:[['신선해요!','sinseonhaeyo!','¡Está fresquito!']], en:[["It's fresh!",'its fresh!','¡Está fresquito!']]}});
+});
+interior('in_ginger', {ko:'과자집', en:'Gingerbread house', es:'Casita de jengibre'}, {to:'snow', tx:7, ty:6}, z => {
+  z.F('fireplaces',32,0,32,48,1,2,[1,2,2,1]); z.F('windows',0,7,16,22,8,1,null);
+  z.counter(4,4,4); stamp(z,'cf_x_decor',[64,0,32,48],9*T,4*T-32,[9,4,2,1]);
+  for(const [x,y,i] of [[8,6,0],[10,6,2],[2,6,4]]) stamp(z,'cf_x_decor',[(i%4)*16,16+Math.floor(i/4)*16,16,16],x*T,y*T,[x,y,1,1]);
+  z.F('carpets',0,576,48,48,4,7,null);
+  npc(z,{name:{ko:'요정 사탕',en:'Elf Candy',es:'Duende Caramelo'}, sheet:'cf_x_elf', face:'cf_x_elf', cf:1, cf32:1, still:1, keeper:'gen', tx:5, ty:3, lines:{ko:[['사탕 먹을래요?','satang meogeullaeyo?','¿Querés un caramelo?']], en:[['Want a candy?','uant a kán-di?','¿Querés un caramelo?']]}});
+});

@@ -54,7 +54,7 @@ function composeKarol(){ if(!IMG.kp_base) return null; const L=S.look||{}, o=KOU
   return c; }
 function karolFaceCF(){ const k=IMG.karolcf; if(!k) return null; const c=document.createElement('canvas'); c.width=c.height=20; const q=c.getContext('2d'); q.fillStyle='#2c2a3e'; q.fillRect(0,0,20,20); q.drawImage(k,22,16,20,20,0,1,20,20); return c.toDataURL(); }
 
-['x_grass','x_decor','x_ginger','x_snowman','x_chimney','x_santa','x_reindeer','x_elf','d_boat','d_picnic','d_stalls','d_fountain','n_bruno','n_katy','n_chloe','n_bob','n_buba','n_fin','n_jack','n_mike','a_chicken','a_duck','a_cow','a_pig','a_sheep','d_scare','d_bench','d_hay','d_trough','d_barrel','d_well','d_lamp','d_sign','d_flower','d_decor','d_wfence','d_hive','h_home','h_lime','h_shop','h_fish','h_church','h_green','grass','gm1','gm2','gm3','gm4','path','pathdeco','water','wateranim','cobble','farm','fence','oak','oakbig','spruce','birch','fruit','tuft1','tuft2','tuft3','fl1','fl2','fl3','fl4','fl5','fl6','fl7','fl8'].forEach(n => SRC['cf_'+n]='cf/'+n+'.png');
+['i_floor','i_wall','i_walls','i_bookshelves','i_carpets','i_chairs','i_clocks','i_fireplaces','i_furniture_other','i_house_plants','i_indoor_decor','i_kitchen_furniture','i_tables','i_windows','x_grass','x_decor','x_ginger','x_snowman','x_chimney','x_santa','x_reindeer','x_elf','d_boat','d_picnic','d_stalls','d_fountain','n_bruno','n_katy','n_chloe','n_bob','n_buba','n_fin','n_jack','n_mike','a_chicken','a_duck','a_cow','a_pig','a_sheep','d_scare','d_bench','d_hay','d_trough','d_barrel','d_well','d_lamp','d_sign','d_flower','d_decor','d_wfence','d_hive','h_home','h_lime','h_shop','h_fish','h_church','h_green','grass','gm1','gm2','gm3','gm4','path','pathdeco','water','wateranim','cobble','farm','fence','oak','oakbig','spruce','birch','fruit','tuft1','tuft2','tuft3','fl1','fl2','fl3','fl4','fl5','fl6','fl7','fl8'].forEach(n => SRC['cf_'+n]='cf/'+n+'.png');
 const CFACE={};
 const face = n => { if(n&&n.startsWith('cf_n_')){ if(CFACE[n]) return CFACE[n]; const im=IMG[n]; if(!im) return 'assets/char/villager_face.png'; const c=document.createElement('canvas'); c.width=c.height=20; const q=c.getContext('2d'); q.fillStyle='#e9c48a'; q.fillRect(0,0,20,20); if(n.startsWith('cf_x_')) q.drawImage(im,6,0,20,20,0,2,20,20); else q.drawImage(im,22,14,20,20,0,2,20,20); return CFACE[n]=c.toDataURL(); } return 'assets/char/'+n+'_face.png'; };
 let KAROL = 'assets/char/karol_faceset.png';
@@ -146,6 +146,9 @@ function autotile(g, x, y){ const p=(i,j)=>i<0||j<0||i>=MW||j>=MH||g[j][i]; cons
   const col=l&&r?1:l?2:r?0:-1, row=u&&d?1:u?2:d?0:-1;
   if(col<0&&row<0) return [3,3]; if(col<0) return [3,row]; if(row<0) return [col,3]; return [col,row]; }
 function buildIndoor(z){ const c=document.createElement('canvas'); c.width=z.cw*T; c.height=z.ch*T; const g=c.getContext('2d');
+  if(IMG.cf_i_floor){ for(let y=2;y<z.ch;y+=2) for(let x=0;x<z.cw;x+=2) g.drawImage(IMG.cf_i_floor,0,0,32,32,x*T,y*T,32,32);
+    for(let x=0;x<z.cw;x+=2) g.drawImage(IMG.cf_i_wall,0,0,32,32,x*T,0,32,32); g.fillStyle='#4a2810'; g.fillRect(0,2*T-3,z.cw*T,3); g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(0,2*T,z.cw*T,3);
+    g.fillStyle='#2a1a10'; g.fillRect(5*T,z.ch*T-4,2*T,4); z.ripples=[]; return c; }
   for(let y=2;y<z.ch;y++) for(let x=0;x<z.cw;x++){ g.fillStyle=(y%2)?'#c98f5a':'#d29a64'; g.fillRect(x*T,y*T,T,T); g.fillStyle='#b37a48'; g.fillRect(x*T,y*T+15,T,1); g.fillRect(x*T+((y*7+x*5)%3===0?8:0),y*T,1,15); if((x+y)%4===0){ g.fillStyle='#dcaa74'; g.fillRect(x*T+3,y*T+5,4,1); } }
   g.fillStyle='#f3e2c4'; g.fillRect(0,0,z.cw*T,2*T-6); g.fillStyle='#e8d2ad'; for(let x=0;x<z.cw*T;x+=8) g.fillRect(x,0,1,2*T-6);
   g.fillStyle='#8a5a3c'; g.fillRect(0,2*T-6,z.cw*T,6); g.fillStyle='#6a3e22'; g.fillRect(0,2*T-1,z.cw*T,1);
@@ -341,7 +344,7 @@ function drawWorld(){
     ...(Z.FENCE?Z.FENCE.flatMap((row,ty)=>row.map((v,tx)=>v?{y:ty*T+16, f:()=>drawFence(tx*T-cx,ty*T-cy,tx,ty)}:null).filter(Boolean)):[]),
     ...(Z.props||[]).map(p=>({y:(p.y+(p.h||1))*T, f:()=>drawProp(p,cx,cy)})),
     ...Z.chests.map(c=>({y:c.ty*T+16, f:()=>X.drawImage(IMG.chest,S.chests[c.id]?16:0,0,16,16,c.tx*T-cx,c.ty*T-cy,16,16)})),
-    ...(Z.indoor?placed().map(f=>{ const im=IMG['f_'+f.id], x0=Math.round(f.at[0]*T-cx), y0=Math.round(f.at[1]*T-cy); return {y:f.wall?-99:y0+im.height, f:()=>X.drawImage(im,x0,y0)}; }):[]),
+    ...(Z.id==='home'?placed().map(f=>{ const im=IMG['f_'+f.id], x0=Math.round(f.at[0]*T-cx), y0=Math.round(f.at[1]*T-cy); return {y:f.wall?-99:y0+im.height, f:()=>X.drawImage(im,x0,y0)}; }):[]),
     ...(Z.GACHA?[{y:+Z.GACHA.split(',')[1]*T+16, f:()=>{ const [gx,gy]=Z.GACHA.split(',').map(Number); drawGacha(gx*T-cx,gy*T-cy); }}]:[]),
     ...[...chars(), ...(PET?[PET]:[]), ...(MATE?[MATE]:[])].map(c=>({y:c.py+16, f:()=>drawChar(c,cx,cy)}))];
   worldFx(cx,cy,1/60);
@@ -438,7 +441,7 @@ function interact(){
   if(Z.BOARD===k){ board(); return; }
   if(Z.GACHA===k){ gacha(); return; }
   const n=Z.npcs.find(c=>c.tx===x&&c.ty===y);
-  if(n){ n.heartT=1.6; if(n.vend){ vendorTalk(n); return; }
+  if(n){ n.heartT=1.6; if(n.vend){ vendorTalk(n); return; } if(n.keeper){ keeperTalk(n); return; }
     if(n.santa&&S.santa!==today()){ S.santa=today(); const it=pick(['potion','dict','cookie','ticket']); S.items[it]=(S.items[it]||0)+1; S.coins+=50; save(); sfx('medal'); talk([...tx(n.lines).slice(0,2).map(t=>line(nameOf(n.name),face(n.face),t)),{name:'🎁', face:null, es:`¡Regalo de Papá Noel! +50 💰 y 1 ${({potion:'poción',dict:'diccionario',cookie:'galleta',ticket:'boleto'})[it]}. Volvé mañana por otro.`}]); updHud(); return; } if(!n.still) n.dir={u:'d',d:'u',l:'r',r:'l'}[P.dir]; S.talked[Z.id+n.name.es]=1; sfx('accept');
     const nm_=nameOf(n.name), fc=face(n.face);
     if(n.teacher){ const sq=sideOf('Maestra Mi'); if(sq&&!S.side[sq.id]&&sideMet(sq)){ sideTalk(sq,nm_,fc); return; } choose('📚 ¿Qué querés hacer con la Maestra Mi?',['📖 Escuela: aprender por temas','Lección del día', LG==='en'?'Deletreo':'Escritura con el dedo','Nada'],i=>{ if(i===0) openSchool(); else if(i===1) lesson(); else if(i===2) openWriting(); }); return; }
@@ -454,6 +457,7 @@ function interact(){
   if(Z.WATER[y]?.[x]&&!Z.DOCK[y][x]){ if(S.rod) startFishing(x,y); else talk([K('noRod')]); return; }
 }
 function door(d){
+  if(d.type==='enter'){ sfx('accept'); goZone(d.to,5,7); return; }
   if(d.type==='home'){ sfx('accept'); goZone('home',5,7); }
   else if(d.type==='furniture'){ const sq=sideOf('Mamá de Jiwoo'), m=nameOf({ko:'지우 엄마',en:"Jiwoo's mom",es:'Mamá de Jiwoo'}), f=face('woman');
     if(sq&&!S.side[sq.id]) talk([line(m,f,tx(PH.shopHi))],()=>sideTalk(sq,m,f,()=>openShop('furn'))); else openShop('furn'); }
@@ -466,7 +470,7 @@ function door(d){
 // ---------- cambio de zona ----------
 function goZone(id, tx_, ty_){
   mode='fade'; let t=0; const iv=setInterval(()=>{ t++; fadeA=Math.min(1,t/8); if(t===8){
-      Z=ZONES[id]; if(Z.indoor) applyHome(); enterDungeon(); Z.OBJ.forEach(o=>{ if(o.cut){ o.cut=0; Z.SOLID[o.y/T][o.x/T]=1; } }); if(!groundCache[id]) groundCache[id]=buildGround(Z);
+      Z=ZONES[id]; if(Z.id==='home') applyHome(); enterDungeon(); Z.OBJ.forEach(o=>{ if(o.cut){ o.cut=0; Z.SOLID[o.y/T][o.x/T]=1; } }); if(!groundCache[id]) groundCache[id]=buildGround(Z);
       P.tx=tx_; P.ty=ty_; P.px=tx_*T; P.py=ty_*T; P.mv=0; if(Z.dun) P.dir='u'; for(const c of [PET,MATE]) if(c){ c.tx=tx_; c.ty=ty_; c.px=P.px; c.py=P.py; c.mv=0; }
       S.visited[id]=1; playMusic(Z.music); save(); }
     if(t>8){ fadeA=Math.max(0,1-(t-8)/8); if(t>=16){ clearInterval(iv); fadeA=0; mode='world'; zoneBanner(); showTarget(); } } }, 30);
@@ -1495,10 +1499,14 @@ function lampGlow(cx,cy){ if(!Z.props?.some(p=>p.k==='lamp')) return; if(!(isNig
   for(const p of Z.props) if(p.k==='lamp'){ const x=p.x*T-cx+8, y=p.y*T-cy-12; if(x<-50||x>VW+50||y<-50||y>VH+50) continue; const r=34+Math.sin(anim*3+p.x)*1.5, gr=X.createRadialGradient(x,y,2,x,y+10,r);
     gr.addColorStop(0,'rgba(255,210,120,.45)'); gr.addColorStop(1,'rgba(255,180,80,0)'); X.fillStyle=gr; X.fillRect(x-r,y-r,r*2,r*2+10); } X.restore(); }
 const VEND={veg:['dangeun','mu','baechu'], fruit:[], fish:[], flower:[]};
+function keeperTalk(n){ n.heartT=1.6; sfx('accept'); const nm_=nameOf(n.name), fc=face(n.face);
+  if(n.keeper==='furniture'){ const sq=sideOf('Mamá de Jiwoo'); if(sq&&!S.side[sq.id]) talk([line(nm_,fc,tx(PH.shopHi))],()=>sideTalk(sq,nm_,fc,()=>openShop('furn'))); else { talk([line(nm_,fc,tx(PH.shopHi))],()=>openShop('furn')); } return; }
+  talk([line(nm_,fc,tx(n.lines)[0])],()=>openShop(n.keeper==='gen'?undefined:n.keeper)); }
 function vendorTalk(n){ n.heartT=1.6; sfx('accept'); const nm_=nameOf(n.name), fc=face(n.face);
   choose(`🛒 ${esc(nm_)}`, ['Comprar','Charlar','Nada'], i=>{ if(i===0) openShop(); else if(i===1) talk(tx(n.lines).map(t=>line(nm_,fc,t))); }); }
 function propUse(p){ sfx('accept');
   if(p.k==='mail'){ mailbox(); return; }
+  if(p.k==='counter'){ const n=Z.npcs.find(n=>n.keeper); if(n) keeperTalk(n); return; }
   if(p.k==='stall'){ const n=Z.npcs.find(n=>n.vend===p.v); if(n) vendorTalk(n); return; }
   const T_={lamp:[{ko:'가로등',rom:'garodeung',en:'Street lamp',enp:'strit lamp'},'Farol: de noche se prende solo.'],scare:[{ko:'허수아비',rom:'heosuabi',en:'Scarecrow',enp:'skér-krou'},'El espantapájaros cuida tu huerta.'],
     hay:[{ko:'건초',rom:'geoncho',en:'Hay',enp:'jei'},'Un fardo de pasto seco para la vaca.'],wash:[{ko:'빨래',rom:'ppallae',en:'Laundry',enp:'lón-dri'},'Ropa secándose al sol.']}[p.k];
