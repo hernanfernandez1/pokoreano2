@@ -6,7 +6,7 @@ const PIECE = {
   treeRound:[0,0,32,32], treePine:[32,0,32,32], treeCherry:[224,0,32,32], treeLime:[256,0,32,32],
   bush:[0,160,16,16], stump:[64,128,16,16],
   houseOrange:[0,0,64,48], houseBeige:[64,0,64,48], houseOrange2:[128,0,64,48], houseRed:[192,0,64,48],
-  shop:[256,0,48,48], temple:[304,0,64,48], torii:[0,80,48,32], dojo:[64,64,32,16]
+  shop:[256,0,48,48], ginger:[0,0,64,48], temple:[304,0,64,48], torii:[0,80,48,32], dojo:[64,64,32,16]
 };
 // Suelos: césped liso, origen del autotile de camino, matas decorativas (en celdas del tileset floor)
 const GROUND = {
@@ -61,11 +61,11 @@ function chest(z, id, tx, ty){ z.chests.push({id, tx, ty}); z.SOLID[ty][tx]=1; }
 function animal(z, sheet, tx, ty, snd, name){ z.animals.push({sheet, tx, ty, px:tx*T, py:ty*T, hx:tx, hy:ty, mv:0, t:Math.random()*2, flip:0, snd, name, animal:1, dir:'d'}); }
 const SND = {
   cat:{ko:['야옹!','yaong!','¡Miau!'], en:['Meow!','miáu!','¡Miau!']}, chicken:{ko:['꼬꼬댁!','kkokkodaek!','¡Cocoricó!'], en:['Cluck cluck!','klak klak!','¡Coc coc!']},
-  duck:{ko:['꽥꽥!','kkwaekkkwaek!','¡Cuac cuac!'], en:['Quack!','kuak!','¡Cuac!']}, sheep:{ko:['메에!','mee!','¡Beee!'], en:['Baa!','baa!','¡Beee!']},
+  reindeer:{ko:['루돌프!','rudolpeu!','¡Rodolfo!'], en:['Jingle!','yín-guel!','¡Cascabel!']}, duck:{ko:['꽥꽥!','kkwaekkkwaek!','¡Cuac cuac!'], en:['Quack!','kuak!','¡Cuac!']}, sheep:{ko:['메에!','mee!','¡Beee!'], en:['Baa!','baa!','¡Beee!']},
   cow:{ko:['음메!','eumme!','¡Muuu!'], en:['Moo!','mu!','¡Muuu!']}, pig:{ko:['꿀꿀!','kkulkkul!','¡Oink oink!'], en:['Oink oink!','oink oink!','¡Oink oink!']},
   horse:{ko:['히힝!','hihing!','¡Iiiih!'], en:['Neigh!','nei!','¡Iiiih!']}
 };
-const ANAME = {cat:{ko:'고양이',en:'Cat',es:'Gato'}, chicken:{ko:'닭',en:'Chicken',es:'Gallina'}, cow:{ko:'소',en:'Cow',es:'Vaca'}, pig:{ko:'돼지',en:'Pig',es:'Chancho'}, horse:{ko:'말',en:'Horse',es:'Caballo'}, duck:{ko:'오리',en:'Duck',es:'Pato'}, sheep:{ko:'양',en:'Sheep',es:'Oveja'}};
+const ANAME = {cat:{ko:'고양이',en:'Cat',es:'Gato'}, chicken:{ko:'닭',en:'Chicken',es:'Gallina'}, cow:{ko:'소',en:'Cow',es:'Vaca'}, pig:{ko:'돼지',en:'Pig',es:'Chancho'}, horse:{ko:'말',en:'Horse',es:'Caballo'}, reindeer:{ko:'순록',en:'Reindeer',es:'Reno'}, duck:{ko:'오리',en:'Duck',es:'Pato'}, sheep:{ko:'양',en:'Sheep',es:'Oveja'}};
 const ani = (z,k,x,y) => animal(z,k,x,y,SND[k],ANAME[k]);
 
 const FLOWERS = [[0,176],[16,176],[32,176],[48,176],[96,176],[0,176],[96,176]];
@@ -295,10 +295,10 @@ ZONES.village.links.s = 'beach';
 
 // ---------------- Plaza del Mercado (al oeste del pueblo, otoño) ----------------
 (() => {
-  const z = makeZone('market', {name:{ko:'시장 광장', en:'Market Square', es:'Plaza del Mercado'}, ground:'light', music:'village', seed:91, links:{e:'village'}, autumn:1});
+  const z = makeZone('market', {name:{ko:'시장 광장', en:'Market Square', es:'Plaza del Mercado'}, ground:'light', music:'village', seed:91, links:{e:'village', w:'snow'}, autumn:1});
   z.STONE=grid(0);
   rect(z.STONE,0,11,32,2); rect(z.STONE,9,7,14,12); rect(z.STONE,14,2,2,5); rect(z.STONE,4,7,2,4);
-  border(z, ['treeRound','treeCherry','treeRound'], {e:[11]});
+  border(z, ['treeRound','treeCherry','treeRound'], {e:[11], w:[11]}); rect(z.PATH,0,11,9,2);
   for(const o of z.OBJ) if(o.img==='nature') o.img='natureA';
   building(z, 3, 4, 'houseBeige', {type:'shop'}, {ko:['시장','sijang','Mercado: comprá semillas, pociones y más.'], en:['Market','már-ket','Mercado: comprá semillas, pociones y más.']});
   // puestos (mostrador 3x1) con vendedores detrás
@@ -321,4 +321,36 @@ ZONES.village.links.s = 'beach';
   z.bunting=[[9,7.2,22,7.2],[9,19.6,22,19.6],[9,7.2,9,19.6],[22,7.2,22,19.6]];
   [[2,15],[5,18],[25,4],[27,17],[3,20],[24,20],[20,3],[8,3]].forEach(([a,b]) => tree(z,a,b,['treeRound','treeCherry'],1));
   ZONES.market = z;
+})();
+
+// ---------------- Pueblo de Navidad (al oeste del mercado, nieve) ----------------
+(() => {
+  const z = makeZone('snow', {name:{ko:'눈꽃 마을', en:'Snowflake Village', es:'Pueblo de Navidad'}, ground:'light', music:'village', seed:131, links:{e:'market'}, snow:1, tint:'rgba(190,215,255,.06)'});
+  const S_=(o,sx,sy,sw,sh,tx,ty,sol,extra)=>stamp(z,o,[sx,sy,sw,sh],tx*T,ty*T+T-sh,sol,extra);
+  z.ICE=grid(0); z.ice=z.ICE;
+  rect(z.PATH,18,11,14,2); rect(z.PATH,11,8,9,7); rect(z.PATH,8,7,3,3); rect(z.PATH,14,15,2,5);
+  border(z, ['treePine','treePine','treeRound'], {e:[11]});
+  building(z, 6, 3, 'ginger', {type:'shop'}, {ko:['과자집','gwajajip','Casita de jengibre: tienda de golosinas y regalos.'], en:['Gingerbread house','yín-yer-bred jaus','Casita de jengibre: tienda de golosinas y regalos.']});
+  // árbol de Navidad y regalos en la plaza
+  S_('cf_x_decor',64,0,32,48,15,10,[15,10,2,1]);
+  for(const [x,y,i] of [[14,11,0],[17,11,1],[13,10,2],[18,10,3],[16,12,5]]) S_('cf_x_decor',(i%4)*16,16+Math.floor(i/4)*16,16,16,x,y,[x,y,1,1]);
+  for(const [x,y] of [[11,8],[19,8],[11,14],[19,14],[20,10],[20,13],[24,10],[28,10],[24,13],[28,13]]) S_('cf_x_decor',128,0,32,32,x,y,[x,y,1,1]);
+  // muñecos de nieve animados
+  for(const [x,y] of [[5,10],[24,6],[9,17]]) stamp(z,'cf_x_snowman',[0,0,32,32],x*T-8,y*T-14,[x,y,1,1],{anim:{n:8,fps:5}});
+  // laguna congelada (se patina)
+  for(let y=15;y<21;y++) for(let x=2;x<10;x++){ const d=((x-5.5)/4.2)**2+((y-17.8)/3.2)**2; if(d<1) z.ICE[y][x]=1; }
+  // corral de renos
+  fence(z,21,15,9,6,['25,15']); ani(z,'reindeer',23,17); ani(z,'reindeer',27,18);
+  rect(z.TALL,2,1,4,3,4); rect(z.TALL,21,21,9,2,4); rect(z.TALL,11,20,3,3,4); rect(z.TALL,26,1,4,3,4);
+  [[2,6],[12,3],[20,2],[29,7],[17,17],[3,12],[11,17]].forEach(([a,b]) => tree(z,a,b,['treePine']));
+  chest(z,'x1',2,21); chest(z,'x2',29,4);
+  npc(z,{name:{ko:'산타 할아버지',en:'Santa Claus',es:'Papá Noel'}, sheet:'cf_x_santa', face:'cf_x_santa', cf:1, cf32:1, santa:1, still:1, tx:12, ty:12, lines:{
+    ko:[['메리 크리스마스!','meri keuriseumaseu!','¡Feliz Navidad!'],['선물 받으세요!','seonmul badeuseyo!','¡Recibí un regalo!'],['눈이 와요.','nuni wayo.','Está nevando.']],
+    en:[['Merry Christmas!','mé-ri krís-mas!','¡Feliz Navidad!'],['Here is a present!','jir is a pré-sent!','¡Acá tenés un regalo!'],["It's snowing.",'its snóu-ing.','Está nevando.']]}});
+  npc(z,{name:{ko:'요정 별이',en:'Elf Star',es:'Duende Estrella'}, sheet:'cf_x_elf', face:'cf_x_elf', cf:1, cf32:1, tx:18, ty:9, lines:{
+    ko:[['추워요!','chuwoyo!','¡Hace frío!'],['눈사람을 만들어요.','nunsarameul mandeureoyo.','Hacemos muñecos de nieve.'],['얼음 위에서 미끄러져요!','eoreum wieseo mikkeureojyeoyo!','¡En el hielo te resbalás!']],
+    en:[["It's cold!",'its kould!','¡Hace frío!'],["We're making snowmen.",'uir méi-king snóu-men.','Hacemos muñecos de nieve.'],['You slip on the ice!','iú slip on di ais!','¡En el hielo te resbalás!']]}});
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(z.ICE[y][x]||z.PATH[y][x]){ z.TALL[y][x]=0; z.DECO[y][x]=null; }
+  z.OBJ=z.OBJ.filter(o=>!(o.img==='nature'&&o.s[2]<=16&&(z.ICE[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)]||z.PATH[Math.floor((o.y+o.s[3]-1)/T)]?.[Math.floor(o.x/T)])));
+  ZONES.snow = z;
 })();
