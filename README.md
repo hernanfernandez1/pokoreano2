@@ -1,4 +1,4 @@
-# 포코레아노 Pokoreano 2.0 — Edición Karol
+# Calabozos y Lenguajes (Dungeons & Languages) — Edición Karol
 
 RPG de aventura en pixel art para **aprender coreano o inglés**, dentro de una consola portátil rosa.
 Se juega en el navegador, en el celu o en la compu.

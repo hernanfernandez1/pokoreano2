@@ -1,4 +1,4 @@
-/* Pokoreano 2.0 — las tres zonas del mundo, descritas con datos */
+/* Calabozos y Lenguajes — las tres zonas del mundo, descritas con datos */
 const T = 16, MW = 32, MH = 24;
 
 // Piezas de los tilesets [x, y, ancho, alto] en píxeles

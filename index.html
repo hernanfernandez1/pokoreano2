@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pokoreano 2.0</title>
-<meta name="claude:search" content="Pokoreano 2.0: RPG de aventura en pixel art para aprender coreano o inglés, dentro de una consola portátil rosa. Con Karol, tu guardián compañero y tu mascota recorrés pueblo, bosque, lago, playa y cueva; resolvés mazmorras con puzzles de piedras, puertas de palabras y hielo; peleás con armas contra los monstruos del Olvido respondiendo palabras; capturás 27 guardianes que suben de nivel y evolucionan, decorás tu cuarto, pescás, cultivás y juntás cartas y logros.">
+<title>Calabozos y Lenguajes</title>
+<link rel="icon" href="assets/icon192.png"><link rel="apple-touch-icon" href="assets/icon180.png"><link rel="manifest" href="assets/app.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Calabozos">
+<meta name="claude:search" content="Calabozos y Lenguajes: RPG de aventura en pixel art para aprender coreano o inglés, dentro de una consola portátil rosa. Con Karol, tu guardián compañero y tu mascota recorrés pueblo, bosque, lago, playa y cueva; resolvés mazmorras con puzzles de piedras, puertas de palabras y hielo; peleás con armas contra los monstruos del Olvido respondiendo palabras; capturás 27 guardianes que suben de nivel y evolucionan, decorás tu cuarto, pescás, cultivás y juntás cartas y logros.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--body:#f4a3b5;--body2:#e0849a;--ink:#2b2236;--px:1.5px;--vh:160}
@@ -519,13 +521,16 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 #qtrack[hidden]{display:none}#zbanner{top:calc(var(--px)*62)}
 @media (orientation:landscape){#qtrack{font-size:.72em;max-width:calc(var(--px)*150);padding:calc(var(--px)*2) calc(var(--px)*3);top:calc(var(--px)*28);border-width:calc(var(--px)*.6)}#qtrack span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#zbanner{top:calc(var(--px)*46)}
 #tut{padding:1%}.tbox{font-size:.78em;gap:calc(var(--px)*2.5);padding:calc(var(--px)*1)}.tp{min-height:calc(var(--px)*50);padding:calc(var(--px)*2);gap:calc(var(--px)*4)}.tbox p{min-height:0}.tb button{min-height:36px}}
+#boot .logo{gap:calc(var(--px)*2)}#boot .logo b,body.full:not(.pc) #boot .logo b{width:calc(var(--px)*22);height:calc(var(--px)*24);font-size:calc(var(--px)*18);border-radius:calc(var(--px)*4)}
+#boot .ly{font:400 calc(var(--px)*13)/1 Jua,sans-serif;color:#fff3d6;margin:calc(var(--px)*1) 0;text-shadow:0 calc(var(--px)*1) 0 #0008}.brand{font-size:1.15em;white-space:nowrap}
+@media (orientation:landscape){#boot .logo b{width:calc(var(--px)*19);height:calc(var(--px)*19);font-size:calc(var(--px)*14)}#boot .ly{font-size:calc(var(--px)*9);margin:0}}
 </style>
 </head>
 <body class="title">
 <div class="console">
  <div class="top"><span class="led" id="led"></span>POWER</div>
  <div class="bezel">
-  <div class="lbl"><span>DOT MATRIX · COLOR</span><span>POKOREANO 2.0</span></div>
+  <div class="lbl"><span>DOT MATRIX · COLOR</span><span>CALABOZOS Y LENGUAJES</span></div>
   <div id="scr">
    <canvas id="c" width="240" height="160"></canvas>
    <div id="tags"></div>
@@ -557,11 +562,11 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
     <div id="capc" hidden></div>
     <div id="tut" hidden></div>
     <div id="reveal" class="ov" hidden><div class="card r1"><div class="shine"></div><img alt=""><b></b><small></small><em></em></div><p>A para seguir</p></div>
-    <div id="boot" class="ov"><div class="logo"><b style="background:#ff6f91">포</b><b style="background:#ffc04d;animation-delay:.12s">코</b><b style="background:#57c77a;animation-delay:.24s">레</b><b style="background:#5bb6ff;animation-delay:.36s">아</b><b style="background:#b78cff;animation-delay:.48s">노</b></div><div class="t1">POKOREANO 2.0</div><div id="tmenu" class="box"></div><div class="t2">A para elegir</div></div>
+    <div id="boot" class="ov"><div class="logo"><b style="background:#ff6f91;animation-delay:0.00s">C</b><b style="background:#ffc04d;animation-delay:0.05s">A</b><b style="background:#57c77a;animation-delay:0.10s">L</b><b style="background:#5bb6ff;animation-delay:0.15s">A</b><b style="background:#b78cff;animation-delay:0.20s">B</b><b style="background:#ff6f91;animation-delay:0.25s">O</b><b style="background:#ffc04d;animation-delay:0.30s">Z</b><b style="background:#57c77a;animation-delay:0.35s">O</b><b style="background:#5bb6ff;animation-delay:0.40s">S</b></div><div class="ly">y</div><div class="logo"><b style="background:#57c77a;animation-delay:0.30s">L</b><b style="background:#5bb6ff;animation-delay:0.35s">E</b><b style="background:#b78cff;animation-delay:0.40s">N</b><b style="background:#ff6f91;animation-delay:0.45s">G</b><b style="background:#ffc04d;animation-delay:0.50s">U</b><b style="background:#57c77a;animation-delay:0.55s">A</b><b style="background:#5bb6ff;animation-delay:0.60s">J</b><b style="background:#b78cff;animation-delay:0.65s">E</b><b style="background:#ff6f91;animation-delay:0.70s">S</b></div><div class="t1">DUNGEONS &amp; LANGUAGES</div><div id="tmenu" class="box"></div><div class="t2">A para elegir</div></div>
    </div>
   </div>
  </div>
- <div class="brand">포코레아노 <small>Edición Karol</small></div>
+ <div class="brand">Calabozos y Lenguajes <small>Edición Karol</small></div>
  <div class="ctrls">
   <div id="jzone"></div>
   <div class="joy" id="joy" hidden><div class="jring"></div><div class="knob" id="knob"></div></div>
@@ -572,10 +577,10 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte: <a href="https://kenmi-art.itch.io/">Cute Fantasy</a> de Kenmi y <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797902957"></script>
-<script src="js/data.js?v=1797902957"></script>
-<script src="js/story.js?v=1797902957"></script>
-<script src="js/maps.js?v=1797902957"></script>
-<script src="js/game.js?v=1797902957"></script>
+<script src="js/words.js?v=1797953710"></script>
+<script src="js/data.js?v=1797953710"></script>
+<script src="js/story.js?v=1797953710"></script>
+<script src="js/maps.js?v=1797953710"></script>
+<script src="js/game.js?v=1797953710"></script>
 </body>
 </html>

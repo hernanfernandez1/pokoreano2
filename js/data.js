@@ -1,4 +1,4 @@
-/* Pokoreano 2.0 — contenido del juego en los dos idiomas que se pueden estudiar.
+/* Calabozos y Lenguajes — contenido del juego en los dos idiomas que se pueden estudiar.
    Cada frase es {ko:[texto, romanización, español], en:[texto, pronunciación, español]}.
    El español es la lengua de la interfaz; el idioma elegido es el que se aprende. */
 
