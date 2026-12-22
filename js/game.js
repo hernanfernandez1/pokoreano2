@@ -64,6 +64,7 @@ const S = {lang:null, zone:'village', x:15, y:12, dir:'d', caught:[], seen:[], c
   pets:[], pet:null, q:0, mute:0, voice:1, started:0, talked:{}, rod:0, inv:{}, fishdex:{}, chests:{}, plots:{}, req:{},
   wordsBy:{ko:[], en:[]}, wrongBy:{ko:[], en:[]}, cards:{}, outfits:['classic'], outfit:'classic', lesson:{}, incense:0, best:0, furn:['bed_y'], bed:'bed_y', side:{}, sideSeen:{}, ach:{}, att:{}, lessons:0, harvests:0, shinies:0, weapons:['stick'], weapon:'stick', partner:null, glv:{}, dgs:{}, hangul:{}, daily:null, weekly:null, dstreak:0};
 const save = () => { S.zone=Z.id; S.x=P.tx; S.y=P.ty; S.dir=P.dir; checkAch(); try{ localStorage.setItem('pokoreano2', JSON.stringify(S)); }catch(e){} };
+let saveT=0; const saveSoon = () => { clearTimeout(saveT); saveT=setTimeout(save,500); }; addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=0; if(mode!=='boot') save(); } });
 const achQ=[]; let achT=0;
 function checkAch(){ if(!S.ach) return; for(const a of ACH) if(!S.ach[a.id]&&a.t(S)){ S.ach[a.id]=1; S.coins+=a.coins; achQ.push(`🏆 Logro: ${a.es} · +${a.coins} 💰`); } }
 const words = () => S.wordsBy[LG] || (S.wordsBy[LG]=[]);
@@ -74,11 +75,23 @@ const AU = {}; let music = null;
 function playMusic(n){ if(!AU[n]){ AU[n]=new Audio('assets/sfx/'+n+'.mp3'); AU[n].loop=true; AU[n].volume=.42; }
   if(music===AU[n]) return; if(music) music.pause(); music=AU[n]; music.currentTime=0; if(!S.mute) music.play().catch(()=>{}); }
 function stopMusic(){ if(music) music.pause(); music=null; }
-function sfx(n){ if(S.mute) return; const a=new Audio('assets/sfx/'+n+'.mp3'); a.volume=.7; a.play().catch(()=>{}); }
+// efectos: se decodifican una sola vez y suenan desde memoria (crear un Audio por golpe trababa el iPhone)
+const SFXN=['accept','bite','cancel','capture','coin','hit','levelup','lose','medal','move','pop','slash','splash'], SBUF={}; let AC=null, acGain=null;
+function audioInit(){ try{ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AC=new C(); acGain=AC.createGain(); acGain.gain.value=.7; acGain.connect(AC.destination);
+      for(const n of SFXN) fetch('assets/sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{ SBUF[n]=b; }).catch(()=>{}); }
+    if(AC.state!=='running') AC.resume().catch(()=>{}); }catch(e){} }
+for(const e of ['touchend','pointerup','keydown']) addEventListener(e,()=>{ if(!AC||AC.state!=='running') audioInit(); },{passive:true,capture:true});
+function sfx(n){ if(S.mute) return; if(AC&&AC.state==='running'&&SBUF[n]){ const s=AC.createBufferSource(); s.buffer=SBUF[n]; s.connect(acGain); s.start(); return; }
+  const a=new Audio('assets/sfx/'+n+'.mp3'); a.volume=.7; a.play().catch(()=>{}); }
 const TTS = 'speechSynthesis' in window;
 let ttsOK = TTS, ttsFails = 0, ttsWorked = false, ttsUnlocked = false;
-const voiceFor = () => { try{ const vs=speechSynthesis.getVoices(), l=LANGS[LG].tts.slice(0,2); return vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(l)); }catch(e){ return null; } };
-function unlockTTS(){ if(ttsUnlocked||!TTS) return; ttsUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); speechSynthesis.getVoices(); }catch(e){} }
+let VC={}; // voz elegida por idioma (pedir la lista cada vez es lento)
+if(TTS) try{ speechSynthesis.addEventListener('voiceschanged',()=>{ VC={}; }); }catch(e){}
+const voiceFor = () => VC[LG]||(VC[LG]=findVoice());
+const findVoice = () => { try{ const vs=speechSynthesis.getVoices(), l=LANGS[LG].tts.slice(0,2); return vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(l)); }catch(e){ return null; } };
+function unlockTTS(){ if(ttsUnlocked||!TTS) return; ttsUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; if(LANGS[LG]){ u.lang=LANGS[LG].tts; const v=voiceFor(); if(v) u.voice=v; } speechSynthesis.speak(u); speechSynthesis.getVoices(); }catch(e){} }
+// en combate: la palabra se dice un ratito después del golpe y sin cortar la anterior
+let sayT=0; function saySoon(t){ clearTimeout(sayT); sayT=setTimeout(()=>{ if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending)) return; say(t); },260); }
 function say(t){ if(S.mute||!S.voice||!TTS||!t) return;
   try{ if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t); u.lang=LANGS[LG].tts; u.rate=LG==='ko'?.85:.9; const v=voiceFor(); if(v) u.voice=v;
@@ -455,7 +468,8 @@ function flyCoins(n){ const ov=document.querySelector('#scr .ov'), hb=$('hud').q
   for(let i=0;i<Math.min(8,Math.max(2,Math.ceil(n/10)));i++){ const c=document.createElement('img'); c.src='assets/ui/coin.png'; c.className='flyc'; ov.appendChild(c);
     const dx=(Math.random()-.5)*60, dy=-20-Math.random()*30;
     c.animate([{transform:`translate(${sx}px,${sy}px) scale(.6)`,opacity:0},{transform:`translate(${sx+dx}px,${sy+dy}px) scale(1.3)`,opacity:1,offset:.35},{transform:`translate(${tx}px,${ty}px) scale(.9)`,opacity:1}],{duration:750+i*70,easing:'cubic-bezier(.5,0,.6,1)',delay:i*45}).onfinish=()=>{ c.remove(); const b=$('hud').querySelector('b'); if(b){ b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }; } }
-function updHud(){ const l=lvlOf(S.xp); if(hudCoins!=null&&S.coins>hudCoins&&mode!=='boot'&&mode!=='battle') setTimeout(()=>flyCoins(S.coins-hudCoins0),30); const hudCoins0=hudCoins??S.coins; hudCoins=S.coins;
+let hudQ=false; function updHud(){ if(hudQ) return; hudQ=true; queueMicrotask(()=>{ hudQ=false; paintHud(); }); }
+function paintHud(){ const l=lvlOf(S.xp); if(hudCoins!=null&&S.coins>hudCoins&&mode!=='boot'&&mode!=='battle'&&!Z.dun) setTimeout(()=>flyCoins(S.coins-hudCoins0),30); const hudCoins0=hudCoins??S.coins; hudCoins=S.coins;
   $('hud').innerHTML=`<img src="assets/ui/coin.png" alt=""><b>${S.coins}</b><span>${uw('level')}</span><b>${l}</b><span>${uw('guardians')}</span><b>${S.caught.length}/${MON.length}</b><span>🏅</span><b>${S.medals.length}</b>${S.daily?`<span>📅</span><b>${S.daily.tasks.filter(k=>k.p>=k.n).length}/3</b>`:''}`; }
 
 // ---------- experiencia, misiones ----------
@@ -1373,12 +1387,12 @@ function hitFoe(f){ if(RT.target&&f.word[0]===RT.target[0]){ const w=WEAP(); let
     floater(f.px+8,f.py-4,'−'+dmg+(RT.combo>1?`  combo ×${RT.combo}`:''),'#ffd34d');
     const [kx,ky]=[Math.sign(f.tx-P.tx),Math.sign(f.ty-P.ty)]; if(f.hp>0&&!f.mv&&free(f.tx+kx,f.ty+ky,f)){ f.nx=f.tx+kx; f.ny=f.ty+ky; f.mv=1; f.prog=0; f.windup=0; }
     if(f.hp<=0){ Z.foes=Z.foes.filter(x=>x!==f); learned(f.word,true); mateXP(); track('foe'); track('correct'); const st=Z.dun.stars, c=8+st*5+RT.combo*2; S.coins+=c; gainXP(3+st);
-      floater(f.px+8,f.py-14,`${f.word[0]} = ${short(f.word[2])}`,'#fff3a0'); floater(f.px+8,f.py+6,`+${c} 💰`,'#9fe36b'); say(f.word[0]);
+      floater(f.px+8,f.py-14,`${f.word[0]} = ${short(f.word[2])}`,'#fff3a0'); floater(f.px+8,f.py+6,`+${c} 💰`,'#9fe36b'); saySoon(f.word[0]);
       for(let i=0;i<14;i++) RT.sparks.push({x:f.px+8,y:f.py+8,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,t:0,c:['#b78cff','#fff','#5bb6ff'][i%3]});
       if(Math.random()<.25){ const it=pick(['potion','dict','seed_mu','cookie']); S.items[it]=(S.items[it]||0)+1; floater(f.px+8,f.py+14,'+1 '+(SHOP.find(s=>s.id===it)?.ko||''),'#9fe36b'); }
       if(!Z.foes.length){ RT.cleared=true; S.coins+=20*st; sfx('medal'); toast(`¡Mazmorra limpia! +${20*st} monedas`); }
-      updHud(); save(); pickTarget(); } }
-  else { RT.combo=0; f.angry=4; f.flash=.2; learned(f.word,false); floater(f.px+8,f.py-12,`${f.word[0]} = ${short(f.word[2])}`,'#ff9cc8'); say(f.word[0]); toast('¡Ese no era! Buscá «'+short(RT.target?.[2]||'')+'»'); } }
+      updHud(); saveSoon(); pickTarget(); } }
+  else { RT.combo=0; f.angry=4; f.flash=.2; learned(f.word,false); floater(f.px+8,f.py-12,`${f.word[0]} = ${short(f.word[2])}`,'#ff9cc8'); saySoon(f.word[0]); toast('¡Ese no era! Buscá «'+short(RT.target?.[2]||'')+'»'); } }
 function combatTick(dt){ RT.shake=Math.max(0,RT.shake-dt); RT.comboT=Math.max(0,RT.comboT-dt); if(!RT.comboT) RT.combo=0;
   for(const s of RT.sparks){ s.t+=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=160*dt; } RT.sparks=RT.sparks.filter(s=>s.t<.5);
   for(const p of RT.proj){ p.life-=dt; p.x+=p.dx*170*dt; p.y+=p.dy*170*dt; const tx=Math.floor(p.x/T), ty=Math.floor(p.y/T);
@@ -1862,7 +1876,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins};
+if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
