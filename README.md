@@ -35,6 +35,7 @@ y entrá a `http://localhost:8000`.
 - `assets/` — dibujos, música y sonidos.
 
 ## Créditos
+- Arte: packs Cute Fantasy, de Kenmi (kenmi-art.itch.io), con licencia comprada. Prohibido redistribuir los archivos.
 - Voces grabadas con Supertonic 3, de Supertone Inc. (código MIT, modelo OpenRAIL-M).
 
 Arte y música: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack), de Pixel-boy y AAA, licencia CC0 (ver `assets/LICENSE-ninja-adventure.txt`).
