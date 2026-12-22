@@ -35,6 +35,7 @@ y entrá a `http://localhost:8000`.
 - `assets/` — dibujos, música y sonidos.
 
 ## Créditos
+- Voces grabadas con Supertonic 3, de Supertone Inc. (código MIT, modelo OpenRAIL-M).
 
 Arte y música: [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack), de Pixel-boy y AAA, licencia CC0 (ver `assets/LICENSE-ninja-adventure.txt`).
 Palabras basadas en los Pokoreano anteriores (`pokoreano` y `pokoreano3d`).

@@ -92,14 +92,30 @@ if(TTS) try{ speechSynthesis.addEventListener('voiceschanged',()=>{ VC={}; }); }
 const voiceFor = () => VC[LG]||(VC[LG]=findVoice());
 const findVoice = () => { try{ const vs=speechSynthesis.getVoices(), l=LANGS[LG].tts.slice(0,2); return vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(l)); }catch(e){ return null; } };
 function unlockTTS(){ if(ttsUnlocked||!TTS) return; ttsUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; if(LANGS[LG]){ u.lang=LANGS[LG].tts; const v=voiceFor(); if(v) u.voice=v; } speechSynthesis.speak(u); speechSynthesis.getVoices(); }catch(e){} }
+// voces grabadas: un paquete de palabras y otro de frases por idioma, que suenan al instante desde memoria
+const VV=(document.currentScript?.src||'').split('?')[1]||'', VP={}, VBUF=new Map(); let vSrc=null, vTok=0, vPlay=0;
+function voiceLoad(l,k){ const id=l+'_'+k; if(VP[id]) return VP[id].p; const v=VP[id]={}; return v.p=fetch('assets/voice/'+id+'.bin?'+VV).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>{ const n=new DataView(b).getUint32(0,true); v.ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); v.b=b; v.o=4+n; }).catch(()=>{ delete VP[id]; }); }
+const voicePack = l => voiceLoad(l,'w').then(()=>voiceLoad(l,'l'));
+function clipOf(t){ for(const k of ['w','l']){ const v=VP[LG+'_'+k], e=v?.ix?.[t]; if(e) return v.b.slice(v.o+e[0],v.o+e[0]+e[1]); } return null; }
+function vStop(){ vTok++; clearTimeout(ttsT); if(vSrc){ try{ vSrc.stop(); }catch(e){} vSrc=null; } vPlay=0; }
+function vStart(b){ const s=AC.createBufferSource(), g=AC.createGain(); g.gain.value=1; s.buffer=b; s.connect(g); g.connect(AC.destination); s.onended=()=>{ if(vSrc===s){ vSrc=null; vPlay=0; } }; vSrc=s; vPlay=performance.now()+b.duration*1000; s.start(); ttsWorked=true; ttsOK=true; }
+const talking = () => vPlay>performance.now()||(TTS&&(speechSynthesis.speaking||speechSynthesis.pending));
 // en combate: la palabra se dice un ratito después del golpe y sin cortar la anterior
-let sayT=0; function saySoon(t){ clearTimeout(sayT); sayT=setTimeout(()=>{ if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending)) return; say(t); },260); }
-function say(t){ if(S.mute||!S.voice||!TTS||!t) return;
-  try{ if(speechSynthesis.speaking||speechSynthesis.pending) speechSynthesis.cancel();
+let sayT=0, ttsT=0, ttsLast='', ttsAt=0; function saySoon(t){ clearTimeout(sayT); sayT=setTimeout(()=>{ if(!talking()) say(t); },260); }
+// siempre suena una sola: la nueva corta a la anterior y nunca se arma una fila
+function say(t){ if(S.mute||!S.voice||!t) return; const key=LG+t, hit=VBUF.get(key), raw=hit?null:clipOf(t);
+  if((hit||raw)&&AC){ vStop(); if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending)) speechSynthesis.cancel(); const tok=vTok;
+    const go=()=>{ if(tok!==vTok) return; if(hit){ vStart(hit); return; }
+      AC.decodeAudioData(raw,b=>{ VBUF.set(key,b); if(VBUF.size>80) VBUF.delete(VBUF.keys().next().value); if(tok===vTok) vStart(b); },()=>{ if(tok===vTok) sayTTS(t); }); };
+    if(AC.state==='running') go(); else AC.resume().then(go).catch(()=>{}); return; }
+  sayTTS(t); }
+// respaldo: la voz del teléfono, para lo que no está grabado
+function sayTTS(t){ if(!TTS) return; const now=performance.now(); if(t===ttsLast&&now-ttsAt<1500) return; ttsLast=t; ttsAt=now; vStop();
+  try{ speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t); u.lang=LANGS[LG].tts; u.rate=LG==='ko'?.85:.9; const v=voiceFor(); if(v) u.voice=v;
     let started=false; u.onstart=()=>{ started=true; ttsWorked=true; ttsFails=0; ttsOK=true; };
-    setTimeout(()=>speechSynthesis.speak(u),40);
-    setTimeout(()=>{ if(!started&&!ttsWorked){ ttsFails++; if(ttsFails>=2&&ttsOK){ ttsOK=false; toast('No se pudo usar la voz: mirá Ajustes en el menú'); } } },1800);
+    ttsT=setTimeout(()=>{ speechSynthesis.speak(u);
+      setTimeout(()=>{ if(!started&&!ttsWorked&&ttsLast===t){ ttsFails++; if(ttsFails>=2&&ttsOK){ ttsOK=false; toast('No se pudo usar la voz: mirá Ajustes en el menú'); } } },1800); },60);
   }catch(e){ ttsOK=false; } }
 
 // ---------- mundo ----------
@@ -459,7 +475,7 @@ function talk(list, end){ dlgQ=list.slice(); dlgEnd=end||null; mode='dialog'; ne
 function nextLine(){ const l=dlgQ.shift();
   if(!l){ $('dlg').hidden=true; mode='world'; const e=dlgEnd; dlgEnd=null; if(e) e(); return; }
   $('dlg').hidden=false; $('dface').src=l.face||KAROL; $('dface').hidden=l.face===null; $('dname').textContent=l.name||'';
-  $('dko').textContent=l.ko||''; $('drom').textContent=l.rom||''; $('dsay').hidden=!l.ko||!TTS; typeText($('des'),l.es||'');
+  $('dko').textContent=l.ko||''; $('drom').textContent=l.rom||''; $('dsay').hidden=!l.ko; typeText($('des'),l.es||'');
   const d=$('dlg'); d.classList.remove('nl'); void d.offsetWidth; d.classList.add('nl');
   if(l.ko) say(l.ko); }
 let TW=null;
@@ -598,7 +614,7 @@ const TUTS={ b:()=>{ const w=LG==='en'?'water':'물'; return [
     ['Tu guardián te ayuda',`${tM('slime','big')}<b class="ab_ b">B</b>`,'Con <b>B</b> usa su poder: curar, escudo, pista o golpe doble.'],
     ['Llegá hasta el líder',`<div class="tl"><span>🔑 llaves en los cofres</span><span>🪨 piedras sobre los botones</span><span>✨ puertas de palabras</span></div>`,'Abrí la reja y ganale para llevarte la <b>medalla</b>.']]; } };
 function showTut(k,end){ TUT={k,i:0,end,l:TUTS[k]()}; for(const d in held) held[d]=0; sfx('accept'); $('tut').hidden=false; renderTut(); }
-function renderTut(){ const [t,pic,txt]=TUT.l[TUT.i], n=TUT.l.length, e=$('tut'); e.innerHTML=`<div class="tbox"><h3>${t}</h3><div class="tp">${pic}</div><p>${txt}</p><div class="tdots">${TUT.l.map((_,i)=>`<i class="${i===TUT.i?'on':''}"></i>`).join('')}</div><div class="tb"><button data-t="s">Saltar</button><button data-t="n" class="go">${TUT.i===n-1?'¡A jugar!':'Seguir ▶'}</button></div></div>`;
+function renderTut(){ const [t,pic,txt]=TUT.l[TUT.i], n=TUT.l.length, e=$('tut'); e.innerHTML=`<div class="tbox"><h3>${t}</h3><div class="tp">${pic}</div><p>${txt}</p><div class="tdots">${TUT.l.map((_,i)=>`<i class="${i===TUT.i?'on':''}"></i>`).join('')}</div><div class="tb"><button data-t="s">Saltar</button><button data-t="n" class="go">${TUT.i===n-1?'¡A jugar!':'Seguir ▶︎'}</button></div></div>`;
   e.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); if(b.dataset.t==='s') tutEnd(); else tutNext(1); }); }
 function tutNext(d){ if(TUT.i+d>=TUT.l.length){ tutEnd(); return; } TUT.i=Math.max(0,TUT.i+d); sfx('move'); renderTut(); }
 function tutEnd(){ const {k,end}=TUT; TUT=null; S.tut[k]=1; $('tut').hidden=true; sfx('accept'); save(); if(k==='d'&&Z.dun) RT.hintT=30; if(end) end(); }
@@ -624,17 +640,18 @@ function makeQ(pool, qmode){
   let w=pick(pool); const wr=wrong().map(h=>pool.find(e=>e[0]===h)).filter(Boolean); if(wr.length&&Math.random()<.4) w=pick(wr);
   const key=e=>qmode==='rom'?e[1]:e[2];
   const types=['ko','ko','rev']; if(ttsOK&&ttsWorked&&!S.mute&&S.voice) types.push('listen');
-  const type=pick(types), show=type==='ko'?key:e=>e[0];
-  const ph=WD().hangul.includes(w), ex=(w[2].match(/'([^']+)'/)||[])[1], blank=ex&&ex.toLowerCase().includes(w[0])?ex.toLowerCase().replace(w[0],'__'):null;
+  const ph=WD().hangul.includes(w), vow=LG==='ko'&&'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.includes(w[0]); let type=pick(types); if(type==='listen'&&ph&&!vow) type='ko'; // de oído, solo las vocales (las consonantes solas no tienen sonido propio)
+  const show=type==='ko'?key:e=>e[0];
+  const ex=(w[2].match(/'([^']+)'/)||[])[1], blank=ex&&ex.toLowerCase().includes(w[0])?ex.toLowerCase().replace(w[0],'__'):null;
   const EXW=new Set(WD().hangul.map(e=>((e[2].match(/'([^']+)'/)||[])[1]||'').toLowerCase()));
   const opts=new Map([[show(w),w]]); let guard=0;
   while(opts.size<4&&guard++<200){ const e=pick(pool); if(!opts.has(show(e))&&key(e)!==key(w)&&e[0]!==w[0]&&!(ph&&blank&&type==='rev'&&EXW.has(blank.replace('__',e[0])))) opts.set(show(e),e); }
   const W=`<span class="ko">${esc(w[0])}</span>`, R=`<span class="rom">${esc(w[1])}</span>`;
-  const prompt = ph&&LG==='en' ? (type==='rev'&&blank?`Completá la palabra: <span class="ko">${esc(blank)}</span> <span class="rom">¿qué letras faltan?</span>`:type==='rev'?`¿Qué letras suenan así: «${esc(short(w[2]))}»?`:`¿Cómo suenan las letras ${W}?`)
+  const prompt = type==='listen' ? `Escuchá y elegí ${ph?'la letra':'la palabra'} <span class="rom">(si no suena, tocá 🔊)</span>`
+    : ph&&LG==='en' ? (type==='rev'&&blank?`Completá la palabra: <span class="ko">${esc(blank)}</span> <span class="rom">¿qué letras faltan?</span>`:type==='rev'?`¿Qué letras suenan así: «${esc(short(w[2]))}»?`:`¿Cómo suenan las letras ${W}?`)
     : ph ? (type==='rev'?`¿Qué letra hace el sonido «${esc(w[1])}»?`:`¿Qué sonido hace la letra ${W}?`)
     : type==='ko' ? (qmode==='rom'?`¿Cómo se lee ${W}?`:`¿Qué significa ${W} ${R}?`)
-    : type==='rev' ? (qmode==='rom'?`¿Qué letra suena «${esc(w[1])}»?`:`¿Cómo se dice «${esc(short(w[2]))}»?`)
-    : `Escuchá y elegí la palabra <span class="rom">(si no suena, tocá 🔊)</span>`;
+    : qmode==='rom'?`¿Qué letra suena «${esc(w[1])}»?`:`¿Cómo se dice «${esc(short(w[2]))}»?`;
   return {w, type, prompt, answer:show(w), opts:shuffle([...opts.keys()]), sayIt:type!=='rev'&&!(ph&&LG==='en'&&type==='ko')};
 }
 function learned(w, ok){ const list=wrong(), i=list.indexOf(w[0]);
@@ -696,7 +713,7 @@ function micHelp(err){ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent), s
   B&&(B.phase==='q')&&toast('🎤 Micrófono bloqueado'); $('bmsg').querySelector('.michelp')?.remove(); $('bmsg').insertAdjacentHTML('beforeend',`<div class="michelp">🎤 ${esc(msg)} <span class="rom">(${esc(err)})</span></div>`); }
 function ask(){ const q=makeQ(B.pool,B.mode); B.q=q; B.phase='q'; B.sel=0;
   const dict=(S.items.dict>0&&!B.final?` <button class="say" id="bdict" aria-label="Diccionario">📖${S.items.dict}</button>`:'')+(S.partner&&B.kind!=='wild'||S.partner&&B.kind==='wild'?` <button class="say" id="bskill" aria-label="Poder del guardián">🐾${B.skill??0}</button>`:'')+(SRec?` <button class="say mic" id="bmic" aria-label="Decirlo con la voz">🎤</button>`:'');
-  $('bmsg').innerHTML=q.prompt+(TTS&&q.sayIt?' <button class="say" id="bsay" aria-label="Escuchar">🔊</button>':'')+dict;
+  $('bmsg').innerHTML=q.prompt+(q.sayIt?' <button class="say" id="bsay" aria-label="Escuchar">🔊</button>':'')+dict;
   $('bopts').innerHTML=q.opts.map((t,i)=>`<button data-i="${i}" class="${q.type!=='ko'?'kopt':''}">${esc(t)}</button>`).join('');
   $('bopts').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.disabled) return; B.sel=+b.dataset.i; answer(); });
   $('bsay')?.addEventListener('click',e=>{ e.stopPropagation(); say(q.w[0]); });
@@ -1071,7 +1088,7 @@ function menuMove(k){ const n=[MON.length,FISH.length,CARDS.length][tab];
   if(tab===4){ if(k==='l'||k==='r'){ pocket=(pocket+(k==='l'?POCKETS.length-1:1))%POCKETS.length; msel=0; } else msel=Math.max(0,msel+(k==='u'?-1:1)); sfx('move'); renderMenu(); return; }
   if(n!=null){ msel=Math.max(0,Math.min(n-1,msel+({l:-1,r:1,u:-8,d:8}[k]))); sfx('move'); renderMenu(); return; }
   if(k==='u'||k==='d'){ msel=Math.max(0,msel+(k==='u'?-1:1)); sfx('move'); renderMenu(); } }
-function setLang(l){ LG=l; S.lang=l; updHud(); save(); toast('Ahora aprendés '+LANGS[l].es.toLowerCase()+' · '+LANGS[l].name); }
+function setLang(l){ LG=l; vStop(); voicePack(l); S.lang=l; updHud(); save(); toast('Ahora aprendés '+LANGS[l].es.toLowerCase()+' · '+LANGS[l].name); }
 
 
 // ---------- casa de Karol ----------
@@ -1287,7 +1304,7 @@ function renderBag(body, info){ const P0=POCKETS[pocket], list=pocketItems(P0.id
   $('mtabs').innerHTML=POCKETS.map((p,i)=>`<span class="${i===pocket?'on':''}" data-p="${i}">${p.ic} ${i===pocket?esc(p.es):''}</span>`).join('');
   $('mtabs').querySelectorAll('span').forEach(s=>s.onclick=()=>{ pocket=+s.dataset.p; msel=0; sfx('move'); renderMenu(); });
   body.innerHTML=list.length?`<div class="bag2">${list.map((x,i)=>`<div class="${i===msel?'sel':''}"><img src="assets/${x.img}" alt=""><span>${esc(x.t)}</span><b>${x.n===''?'':typeof x.n==='number'?'×'+x.n:x.n}</b></div>`).join('')}</div>`:`<p class="empty">Este bolsillo está vacío.</p>`;
-  info.textContent=list[msel]?.info||'◀ ▶ cambiar bolsillo';
+  info.textContent=list[msel]?.info||'◀︎ ▶︎ cambiar bolsillo';
   body.querySelectorAll('.bag2 div').forEach((d,i)=>d.onclick=()=>{ msel=i; bagUse(); });
   keepVisible(body,body.querySelector('.sel')); }
 function bagUse(){ const x=pocketItems(POCKETS[pocket].id)[msel]; if(!x?.act){ renderMenu(); return; } const a=x.act;
@@ -1402,7 +1419,7 @@ function openWriting(){ $('pause').hidden=true; $('menu').hidden=true; mode='wri
   const next=JORDER.find(j=>!S.hangul[j])||pick(JORDER); startTrace(next); }
 function startTrace(j){ TR={j, i:0, cur:null, done:[]}; const e=$('write'), n=Object.keys(S.hangul).length;
   e.innerHTML=`<div class="wtop"><b>✍️ 쓰기 · Escritura</b><span>Sellos ${n}/${JORDER.length}</span></div><div class="wcbox"><canvas id="wc" width="200" height="200"></canvas></div>
-   <div class="wbot"><p id="wmsg">Seguí las flechas, en orden.</p><div class="wbtns"><button id="wprev">◀</button><button id="wsay">🔊</button><button id="wnext">▶</button><button id="wexit">Salir</button></div></div>`;
+   <div class="wbot"><p id="wmsg">Seguí las flechas, en orden.</p><div class="wbtns"><button id="wprev">◀︎</button><button id="wsay">🔊</button><button id="wnext">▶︎</button><button id="wexit">Salir</button></div></div>`;
   const c=$('wc'); c.onpointerdown=ev=>{ ev.preventDefault(); c.setPointerCapture(ev.pointerId); TR.cur=[pt(ev)]; drawTrace(); };
   c.onpointermove=ev=>{ if(TR?.cur){ TR.cur.push(pt(ev)); drawTrace(); } };
   c.onpointerup=c.onpointercancel=()=>{ if(!TR?.cur) return; const tpl=JAMO[TR.j][TR.i];
@@ -1432,7 +1449,7 @@ function traceDone(){ const j=TR.j, nw=!S.hangul[j]; S.hangul[j]=(S.hangul[j]||0
 function openSpelling(){ const w=pick(WD().vocab.filter(w=>/^[a-z]{3,7}$/i.test(w[0]))), letters=shuffle(w[0].toLowerCase().split(''));
   TR={spell:w, got:''}; const e=$('write');
   e.innerHTML=`<div class="wtop"><b>✍️ Spelling · Deletreo</b><span>«${esc(short(w[2]))}»</span></div><div class="spell" id="sp"></div><div class="tiles">${letters.map((l,i)=>`<button data-i="${i}">${l}</button>`).join('')}</div>
-   <div class="wbot"><p id="wmsg">Escuchá y armá la palabra tocando las letras.</p><div class="wbtns"><button id="wsay">🔊</button><button id="wnext">▶</button><button id="wexit">Salir</button></div></div>`;
+   <div class="wbot"><p id="wmsg">Escuchá y armá la palabra tocando las letras.</p><div class="wbtns"><button id="wsay">🔊</button><button id="wnext">▶︎</button><button id="wexit">Salir</button></div></div>`;
   const draw=()=>$('sp').innerHTML=w[0].split('').map((_,i)=>`<i>${TR.got[i]||''}</i>`).join('');
   e.querySelectorAll('.tiles button').forEach(b=>b.onclick=()=>{ const need=w[0].toLowerCase()[TR.got.length];
     if(b.textContent===need){ TR.got+=need; b.disabled=true; sfx('pop'); draw(); if(TR.got.length===w[0].length){ sfx('medal'); learned(w,true); gainXP(4); S.coins+=8; track('trace'); save(); updHud(); $('wmsg').innerHTML=`¡Perfecto! <b>${esc(w[0])}</b> = ${esc(w[2])}`; say(w[0]); setTimeout(()=>{ if(mode==='write') openSpelling(); },2200); } }
@@ -1595,7 +1612,7 @@ function renderM2(){ const T0=MTABS[mt]; { const sb=$('m2snd'); if(sb){ sb.inner
     $('m2go').onclick=()=>{ $('m2').hidden=true; openWriting(); }; }
   else { const rows=m2Rows(T0.id)||[]; const sel=rows.filter(r=>!r.head); ms=Math.min(ms,Math.max(0,sel.length-1)); let k=-1;
     body.innerHTML=rows.length?rows.map(r=>{ if(r.head) return `<h4>${esc(r.head)}</h4>`; k++;
-      if(r.place){ const z=ZONES[r.place]; return `<div class="row place ${k===ms?'sel':''} ${r.open?'':'lock'}" data-k="${k}">${r.open?`<img class="th" src="${zoneThumb(r.place)}" alt="">`:'<i class="th">?</i>'}<span><b>${r.open?esc(z.name[LG]||z.name.ko):'???'}</b><small>${r.open?esc(z.name.es):'Todavía no fuiste'}</small></span><em>${r.here?'📍 Acá':r.open?'Viajar ▶':''}</em></div>`; }
+      if(r.place){ const z=ZONES[r.place]; return `<div class="row place ${k===ms?'sel':''} ${r.open?'':'lock'}" data-k="${k}">${r.open?`<img class="th" src="${zoneThumb(r.place)}" alt="">`:'<i class="th">?</i>'}<span><b>${r.open?esc(z.name[LG]||z.name.ko):'???'}</b><small>${r.open?esc(z.name.es):'Todavía no fuiste'}</small></span><em>${r.here?'📍 Acá':r.open?'Viajar ▶︎':''}</em></div>`; }
       return `<div class="row ${k===ms?'sel':''}" data-k="${k}">${r.img?`<img src="assets/${r.img}" alt="">`:''}<span>${esc(r.t)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</span>${r.n!=null&&r.n!==''?`<em>${typeof r.n==='number'?'×'+r.n:esc(r.n)}</em>`:''}${r.again?'<em>⟳</em>':''}</div>`; }).join('')
       :'<p class="m2p">Todavía no hay nada acá.</p>';
     body.querySelectorAll('.row').forEach(d=>d.onclick=()=>{ ms=+d.dataset.k; renderM2(); m2A(); });
@@ -1723,7 +1740,7 @@ function lookOK(k,i){ const o=LOOK[k][i]; return !o.need||S.outfits.includes(o.n
 function openCreator(done){ S.look=S.look||{hair:0,skin:0,shirt:0,pants:0,acc:0}; if(S.look.style==null) S.look.style=4; CC={sel:0, done, back:{...S.look}}; mode='creator'; $('cc').hidden=false; $('hotbar').hidden=true; renderCC(); sfx('accept'); }
 function renderCC(){ const L=S.look;
   $('ccrows').innerHTML=LROWS.map(([k,ic,es],i)=>{ const o=LOOK[k][L[k]??(k==='style'?4:0)], sw=o.m?(o.m.hairL||o.m.skin||o.m.shirt||o.m.pants):o.c; const base={hair:'c08a4e',skin:'f2c39a',shirt:'ffffff',pants:'3d6fb3'}[k];
-    return `<div class="ccr ${CC.sel===i?'sel':''}" data-i="${i}"><b>${ic} ${es}</b><button data-d="-1" aria-label="Anterior">◀</button><span><i style="background:#${sw||base||'0000'}${k==='acc'&&!o.c?';opacity:0':''}"></i>${esc(o.es)}</span><button data-d="1" aria-label="Siguiente">▶</button></div>`; }).join('')
+    return `<div class="ccr ${CC.sel===i?'sel':''}" data-i="${i}"><b>${ic} ${es}</b><button data-d="-1" aria-label="Anterior">◀︎</button><span><i style="background:#${sw||base||'0000'}${k==='acc'&&!o.c?';opacity:0':''}"></i>${esc(o.es)}</span><button data-d="1" aria-label="Siguiente">▶︎</button></div>`; }).join('')
     +`<button class="m2big ${CC.sel===LROWS.length?'sel':''}" id="ccok">✔ ¡Listo!</button>`;
   $('ccrows').querySelectorAll('.ccr').forEach(r=>{ r.onclick=()=>{ CC.sel=+r.dataset.i; renderCC(); }; r.querySelectorAll('button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); CC.sel=+r.dataset.i; ccChange(+b.dataset.d); }); });
   $('ccok').onclick=ccDone; applyOutfit(); }
@@ -1836,7 +1853,7 @@ function renderSchool(){ const e=$('school'), tn=nameOf(TEACH);
   if(SC.view==='menu'){ e.innerHTML=`<div class="cch">📚 ${LG==='en'?'School':'학교'} <small>Escuela de la ${esc(TEACH.es)}</small></div>
     <p class="scp">Elegí un tema: te enseño las palabras una por una y después practicamos.</p>
     <div class="scgrid">${THEMES.map((t,i)=>{ const n=themeWords(t).length, st=schoolStars(t.id); return `<button class="${i===SC.sel?'sel':''}" data-i="${i}"><span class="ic">${t.ic}</span><b>${esc(t.es)}</b><small>${n} palabras</small><i>${'★'.repeat(st)}${'☆'.repeat(3-st)}</i></button>`; }).join('')}</div>
-    <p class="m2help">▲▼◀▶ elegir · A empezar · B salir</p>`;
+    <p class="m2help">▲▼◀︎▶︎ elegir · A empezar · B salir</p>`;
     e.querySelectorAll('.scgrid button').forEach(b=>b.onclick=()=>{ SC.sel=+b.dataset.i; sfx('accept'); startTheme(SC.sel); });
     keepVisible(e.querySelector('.scgrid'),e.querySelector('.scgrid .sel')); return; }
   const w=SC.set[SC.i], last=SC.i===SC.set.length-1, ph=SC.t.abc;
@@ -1844,8 +1861,8 @@ function renderSchool(){ const e=$('school'), tn=nameOf(TEACH);
     <div class="sccard"><img src="assets/char/master_face.png" alt="" class="scface"><div class="scbub">${ph?(LG==='en'?'Estas letras suenan así:':'Esta letra suena así:'):'Esta palabra es:'}</div>
       <div class="scword">${esc(w[0])}</div><div class="scrom">${esc(w[1])}</div><div class="sces">${esc(w[2])}</div>
       <button class="scsay" id="scsay">🔊 Escuchar</button></div>
-    <div class="scnav"><button id="scprev" ${SC.i?'':'disabled'}>◀</button><div class="scdots">${SC.set.map((_,k)=>`<i class="${k===SC.i?'on':''}"></i>`).join('')}</div><button id="scnext" class="${last?'go':''}">${last?'✏️ Practicar':'▶'}</button></div>
-    <p class="m2help">◀▶ pasar · A ${last?'practicar':'siguiente'} · B volver</p>`;
+    <div class="scnav"><button id="scprev" ${SC.i?'':'disabled'}>◀︎</button><div class="scdots">${SC.set.map((_,k)=>`<i class="${k===SC.i?'on':''}"></i>`).join('')}</div><button id="scnext" class="${last?'go':''}">${last?'✏️ Practicar':'▶︎'}</button></div>
+    <p class="m2help">◀︎▶︎ pasar · A ${last?'practicar':'siguiente'} · B volver</p>`;
   $('scsay').onclick=()=>say(w[0]); $('scprev').onclick=()=>scMove(-1); $('scnext').onclick=()=>scMove(1); }
 function scMove(d){ if(SC.view!=='card') return; const n=SC.i+d; if(n<0) return; if(n>=SC.set.length){ schoolQuiz(SC.set,0,0); return; } SC.i=n; sfx('move'); renderSchool(); say(SC.set[n][0]); }
 function schoolQuiz(set,i,ok){ $('school').hidden=true; const t=SC.t, ti=SC.sel;
@@ -1864,7 +1881,7 @@ function schoolPress(k){ if(SC.view==='menu'){ const cols=2;
 const held={};
 function press(k){
   if(TUT){ if(k==='a'||k==='r'||k==='start') tutNext(1); else if(k==='l') tutNext(-1); else if(k==='b') tutEnd(); return; }
-  if(k==='select'){ S.mute^=1; if(S.mute){ if(music) music.pause(); try{speechSynthesis.cancel()}catch(e){} } else music?.play().catch(()=>{}); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
+  if(k==='select'){ S.mute^=1; if(S.mute){ if(music) music.pause(); vStop(); try{speechSynthesis.cancel()}catch(e){} } else music?.play().catch(()=>{}); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
   if(mode==='boot'){ if(k==='u'||k==='d'){ tsel=(tsel+(k==='u'?TOPTS().length-1:1))%TOPTS().length; sfx('move'); renderTitle(); } else if(k==='a'||k==='start') titleA(); return; }
   if(mode==='dialog'){ if(k==='a'||k==='b'){ if(finishType()) return; sfx('move'); nextLine(); } return; }
   if(mode==='credits'){ if(k==='a'||k==='b'){ $('credits').hidden=true; mode='world'; playMusic(Z.music); } return; }
@@ -1970,7 +1987,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openPage, goZone};
+if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openPage, goZone, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
@@ -1985,7 +2002,7 @@ function start(d){
   P.tx=x; P.ty=y; P.px=x*T; P.py=y*T; P.dir=S.dir||'d'; makePet(); makeMate(); S.visited[Z.dun?Z.dun.from:Z.indoor?'village':Z.id]=1; size();
   let nL=0; const NS=Object.keys(SRC).length, ld=()=>{ $('loadb').style.transform=`scaleX(${++nL/NS})`; };
   Promise.all(Object.entries(SRC).map(([k,v])=>new Promise(ok=>{ const i=new Image(); i.onload=()=>{ IMG[k]=i; ld(); ok(); }; i.onerror=()=>{ ld(); ok(); }; i.src='assets/'+v; })))
-   .then(()=>{ setTimeout(showTarget,50); setTimeout(()=>{ size(); document.body.classList.remove('loading'); },60); renderTitle(); TALLC=TALLV.map(v=>v?hueTile(IMG.nature,112,176,v):null); { const src=IMG.nature, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const q=c.getContext('2d'); q.drawImage(src,0,0); const d=q.getImageData(0,0,c.width,c.height),p=d.data; for(let i=0;i<p.length;i+=4){ const r=p[i],gg=p[i+1],b=p[i+2]; if(gg>r+8&&gg>b){ p[i]=Math.min(255,gg*1.15+40); p[i+1]=gg*.62+r*.15; p[i+2]=b*.45; } } q.putImageData(d,0,0); IMG.natureA=c; } updClock(); { const src=IMG.b_spirit, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const g=c.getContext('2d'); g.drawImage(src,0,0); const d=g.getImageData(0,0,c.width,c.height),p=d.data; for(let i=0;i<p.length;i+=4){ const l=(p[i]+p[i+1]+p[i+2])/3; p[i]=l*.55+40; p[i+1]=l*.25; p[i+2]=l*.7+50; } g.putImageData(d,0,0); IMG.b_dark=c; } enterDungeon(); applyOutfit(); applyHome(); groundCache[Z.id]=buildGround(Z); $('led').classList.add('on'); requestAnimationFrame(loop); });
+   .then(()=>{ setTimeout(showTarget,50); setTimeout(()=>{ size(); document.body.classList.remove('loading'); voicePack(LG); },60); renderTitle(); TALLC=TALLV.map(v=>v?hueTile(IMG.nature,112,176,v):null); { const src=IMG.nature, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const q=c.getContext('2d'); q.drawImage(src,0,0); const d=q.getImageData(0,0,c.width,c.height),p=d.data; for(let i=0;i<p.length;i+=4){ const r=p[i],gg=p[i+1],b=p[i+2]; if(gg>r+8&&gg>b){ p[i]=Math.min(255,gg*1.15+40); p[i+1]=gg*.62+r*.15; p[i+2]=b*.45; } } q.putImageData(d,0,0); IMG.natureA=c; } updClock(); { const src=IMG.b_spirit, c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const g=c.getContext('2d'); g.drawImage(src,0,0); const d=g.getImageData(0,0,c.width,c.height),p=d.data; for(let i=0;i<p.length;i+=4){ const l=(p[i]+p[i+1]+p[i+2])/3; p[i]=l*.55+40; p[i+1]=l*.25; p[i+2]=l*.7+50; } g.putImageData(d,0,0); IMG.b_dark=c; } enterDungeon(); applyOutfit(); applyHome(); groundCache[Z.id]=buildGround(Z); $('led').classList.add('on'); requestAnimationFrame(loop); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

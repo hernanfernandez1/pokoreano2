@@ -79,7 +79,7 @@ button.down{transform:translateY(2px);filter:brightness(.9)}
 #bopts{display:grid;grid-template-columns:1fr 1fr;gap:3% 3%;margin-top:1%}
 #bopts button{font:400 .95em/1.1 "Pixelify Sans";text-align:start;background:#fff;border:calc(var(--px)*1) solid #c9b49a;border-radius:calc(var(--px)*3);padding:1.2% 3%;color:var(--ink);cursor:pointer;min-height:0}
 #bopts button.sel{background:#ffe08a;border-color:#3a2a2a}
-#bopts button.sel::before{content:"▶ "}
+#bopts button.sel::before{content:"▶︎ "}
 /* menú */
 #menu{position:absolute;inset:3%;padding:3% 4%;display:flex;flex-direction:column}
 #menu h2{margin:0 0 2%;font:700 1.2em "Pixelify Sans";display:flex;justify-content:space-between}
@@ -106,7 +106,7 @@ button.down{transform:translateY(2px);filter:brightness(.9)}
 .dex div.sel{border-color:#3a2a2a;background:#ffe08a}
 .dex img{width:80%;image-rendering:pixelated}
 .dex .no img{filter:brightness(0) opacity(.25)}.dex .seen img{filter:grayscale(1) opacity(.6)}
-.bag div{padding:1.2% 2%;border-radius:calc(var(--px)*2);cursor:pointer}.bag div.sel{background:#ffe08a}.bag div.sel::before{content:"▶ "}
+.bag div{padding:1.2% 2%;border-radius:calc(var(--px)*2);cursor:pointer}.bag div.sel{background:#ffe08a}.bag div.sel::before{content:"▶︎ "}
 .quest p{margin:2% 0}.quest .small{color:#7a6a8a;font-size:.85em}
 #minfo{margin:1.5% 0 0;font-size:.85em;min-height:1.2em}#minfo .ko{font:400 1.2em Jua,sans-serif;color:#c9425d}
 .mhelp{margin:0;font-size:.7em;color:#9a8aa8}
@@ -150,7 +150,7 @@ button.down{transform:translateY(2px);filter:brightness(.9)}
 #pause{position:absolute;right:3%;top:4%;bottom:4%;width:46%;padding:2% 2.5%;overflow-y:auto}
 #plist div{display:flex;align-items:center;gap:.4em;padding:2% 3%;min-height:calc(var(--px)*13);border-radius:calc(var(--px)*2);cursor:pointer;line-height:1.1}
 #plist div span{width:1.3em;text-align:center}#plist div b{font:400 1.05em Jua,sans-serif}#plist div small{margin-left:auto;color:#9a8aa8;font-size:.72em}
-#plist div.sel{background:#ffe08a}#plist div.sel::before{content:"▶";font-size:.7em}
+#plist div.sel{background:#ffe08a}#plist div.sel::before{content:"▶︎";font-size:.7em}
 #maphint{position:absolute;left:3%;right:3%;bottom:3%;padding:1.5% 3%;font-size:.95em}#maphint b{font:400 1.1em Jua,sans-serif;color:#c9425d}
 .bag2 div{display:flex;align-items:center;gap:.5em;padding:1% 2%;border-radius:calc(var(--px)*2);cursor:pointer}
 .bag2 div img{width:calc(var(--px)*12);height:calc(var(--px)*12);object-fit:contain;image-rendering:pixelated}
@@ -195,7 +195,7 @@ button.down{transform:translateY(2px);filter:brightness(.9)}
 #boot .t1{text-shadow:0 calc(var(--px)*1.5) 0 #6a2a5a}
 #tmenu{margin-top:auto;margin-bottom:6%;align-self:flex-end;margin-right:4%;min-width:46%;font-size:.92em;padding:2% 3%;color:var(--ink);animation:fade .5s 1.6s backwards}
 #tmenu div{padding:1.6% 4%;font:700 1em "Pixelify Sans";border-radius:calc(var(--px)*2);cursor:pointer}
-#tmenu div.sel{background:#ffe08a}#tmenu div.sel::before{content:"▶ "}
+#tmenu div.sel{background:#ffe08a}#tmenu div.sel::before{content:"▶︎ "}
 #boot .t2{position:absolute;bottom:1%;font-size:calc(var(--px)*6)}
 #zbanner{position:absolute;left:2%;top:14%;background:#5a3a22;border:calc(var(--px)*1.5) solid #2b1a10;border-radius:calc(var(--px)*2);padding:1% 3.5%;color:#fff3d6;box-shadow:inset 0 calc(var(--px)*1) 0 #8a5a36,0 calc(var(--px)*2) 0 #0005;display:flex;flex-direction:column;line-height:1.1;transform:translateX(-120%);transition:transform .35s cubic-bezier(.3,1.4,.6,1)}
 #zbanner.in{transform:none}#zbanner.out{transform:translateX(-120%)}
@@ -556,12 +556,12 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
     <div id="tcard" class="ov" hidden></div>
     <div id="write" class="box" hidden></div>
     <div id="menu" class="box" hidden><div id="mtabs"></div><div id="mbody"></div><p id="minfo"></p><p class="mhelp">Cruz: elegir · A: usar · B: volver</p></div>
-    <div id="m2" hidden><button id="m2snd" aria-label="Sonido">🔊</button><div id="m2tabs"></div><div id="m2title"></div><div id="m2body"></div><div id="m2info"></div><p class="m2help">◀▶ pestañas · ▲▼ elegir · A usar · B cerrar</p></div>
+    <div id="m2" hidden><button id="m2snd" aria-label="Sonido">🔊</button><div id="m2tabs"></div><div id="m2title"></div><div id="m2body"></div><div id="m2info"></div><p class="m2help">◀︎▶︎ pestañas · ▲▼ elegir · A usar · B cerrar</p></div>
     <div id="shop" class="box" hidden><h2><img id="sface" src="assets/char/villager_face.png" alt=""><span id="stitle">상점 · Tienda</span> <span class="sc"><img src="assets/ui/coin.png" alt=""> <b id="scoins">0</b></span></h2><div id="slist"></div><p id="sdesc"></p></div>
     <div id="credits" class="ov" hidden><div class="roll"></div><p class="tap">A para seguir jugando</p></div>
     <div id="win" class="ov" hidden></div>
     <div id="school" hidden></div>
-    <div id="cc" hidden><div class="cch">✂️ 나의 모습 <small>Tu look</small></div><div class="ccin"><div class="ccpv"><canvas id="ccv" width="64" height="64"></canvas><p>Karol</p></div><div id="ccrows"></div></div><p class="m2help">▲▼ elegir · ◀▶ cambiar · A listo</p></div>
+    <div id="cc" hidden><div class="cch">✂️ 나의 모습 <small>Tu look</small></div><div class="ccin"><div class="ccpv"><canvas id="ccv" width="64" height="64"></canvas><p>Karol</p></div><div id="ccrows"></div></div><p class="m2help">▲▼ elegir · ◀︎▶︎ cambiar · A listo</p></div>
     <div id="lvup" hidden></div>
     <button id="qtrack" aria-label="Misión actual" hidden></button>
     <div id="capc" hidden></div>
@@ -575,17 +575,17 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
  <div class="ctrls">
   <div id="jzone"></div>
   <div class="joy" id="joy" hidden><div class="jring"></div><div class="knob" id="knob"></div></div>
-  <div class="dpad"><button data-k="u" aria-label="Arriba">▲</button><button data-k="l" aria-label="Izquierda">◀</button><i></i><button data-k="r" aria-label="Derecha">▶</button><button data-k="d" aria-label="Abajo">▼</button></div>
+  <div class="dpad"><button data-k="u" aria-label="Arriba">▲</button><button data-k="l" aria-label="Izquierda">◀︎</button><i></i><button data-k="r" aria-label="Derecha">▶︎</button><button data-k="d" aria-label="Abajo">▼</button></div>
   <div class="mid"><div class="pill"><button data-k="select" aria-label="Sonido"></button>SONIDO</div><div class="pill"><button data-k="start" aria-label="Menú"></button>MENÚ</div></div>
   <div class="ab"><button data-k="b" aria-label="B">B</button><button data-k="a" aria-label="A">A</button></div>
  </div>
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte: <a href="https://kenmi-art.itch.io/">Cute Fantasy</a> de Kenmi y <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797954200"></script>
-<script src="js/data.js?v=1797954200"></script>
-<script src="js/story.js?v=1797954200"></script>
-<script src="js/maps.js?v=1797954200"></script>
-<script src="js/game.js?v=1797954200"></script>
+<script src="js/words.js?v=1797983162"></script>
+<script src="js/data.js?v=1797983162"></script>
+<script src="js/story.js?v=1797983162"></script>
+<script src="js/maps.js?v=1797983162"></script>
+<script src="js/game.js?v=1797983162"></script>
 </body>
 </html>
