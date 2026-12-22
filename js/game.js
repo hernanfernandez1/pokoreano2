@@ -43,7 +43,8 @@ function composeKarol(){ if(!IMG.kp_base) return null; const L=S.look||{}, o=KOU
     for(let i=0;i<p.length;i+=4){ if(p[i]===A[0]&&p[i+1]===A[1]&&p[i+2]===A[2]){ p[i]=a[0];p[i+1]=a[1];p[i+2]=a[2]; } else if(p[i]===B[0]&&p[i+1]===B[1]&&p[i+2]===B[2]){ p[i]=b[0];p[i+1]=b[1];p[i+2]=b[2]; } } q.putImageData(d,0,0); }
   q.drawImage(IMG.kp_shoes,0,0); q.drawImage(IMG['kp_l_'+pc]||IMG.kp_l_blue,0,0); q.drawImage(IMG['kp_s_'+sc]||IMG.kp_s_white,0,0);
   let hair=IMG['kp_h'+st+'_'+hc]; if(!hair){ const bl=IMG['kp_h'+st+'_blonde']; hair=hc==='pink'?hueCanvas(bl,-75,1.1):hc==='mint'?hueCanvas(bl,110,.9):IMG['kp_h'+st+'_brown']; } q.drawImage(hair,0,0);
-  // anteojos: se buscan los ojos en el cuerpo base de cada cuadro
+  if(!LOOK.acc[L.acc||0]?.g) return c;
+  // anteojos (opcionales, accesorio del creador): se buscan los ojos en el cuerpo base de cada cuadro
   const bc=document.createElement('canvas'); bc.width=bc.height=384; const bq=bc.getContext('2d'); bq.drawImage(IMG.kp_base,0,0); const bd=bq.getImageData(0,0,384,384).data, at=(x,y)=>{ const i=(y*384+x)*4; return [bd[i],bd[i+1],bd[i+2],bd[i+3]]; }, dark=p=>p[3]&&p[0]===14&&p[1]===7&&p[2]===27;
   for(let r=0;r<6;r++) for(let f=0;f<6;f++){ const ox=f*64, oy=r*64, eyes=[];
     for(let y=18;y<34;y++) for(let x=22;x<42;x++){ const p=at(ox+x,oy+y), l=at(ox+x-1,oy+y), rr=at(ox+x+1,oy+y); if(dark(p)&&l[3]&&!dark(l)&&rr[3]&&!dark(rr)) eyes.push([x,y]); }
@@ -592,7 +593,7 @@ const TUTS={ b:()=>{ const w=LG==='en'?'water':'물'; return [
   d:()=>{ const a=LG==='en'?'water':'물', b=LG==='en'?'fire':'불'; return [
     ['Acá se pelea en vivo',`<div class="tq">🎯 Golpeá: <b>«agua»</b></div>`,'Arriba te dice <b>qué palabra buscar</b>.'],
     ['Buscá quién la lleva',`${tF('skeleton2',a,'hit')}${tF('devil',b)}`,`Cada monstruo tiene una palabra. «Agua» es <b>${a}</b>: ¡es ese!`],
-    ['Acercate y pegale',`${tI('char/karol_faceset.png','kr')}<b class="ab_ a">A</b>${tF('skeleton2',a,'hit')}`,'Mirá hacia el monstruo y apretá <b>A</b>.'],
+    ['Acercate y pegale',`<img class="kr" src="${KAROL}" alt=""><b class="ab_ a">A</b>${tF('skeleton2',a,'hit')}`,'Mirá hacia el monstruo y apretá <b>A</b>.'],
     ['¡Ojo con equivocarte!',`${tF('devil',b,'bad')}${tI('ui/cf/i_heart0.png')}`,'Si le pegás a otro, <b>se enoja</b> y te persigue. Si te tocan, perdés un corazón.'],
     ['Tu guardián te ayuda',`${tM('slime','big')}<b class="ab_ b">B</b>`,'Con <b>B</b> usa su poder: curar, escudo, pista o golpe doble.'],
     ['Llegá hasta el líder',`<div class="tl"><span>🔑 llaves en los cofres</span><span>🪨 piedras sobre los botones</span><span>✨ puertas de palabras</span></div>`,'Abrí la reja y ganale para llevarte la <b>medalla</b>.']]; } };
@@ -1714,7 +1715,7 @@ const LOOK={
   shirt:[{es:'Blanca',m:{}},{es:'Rosa',m:{shirt:'ffc4d8',shirtS:'e895b5'}},{es:'Celeste',m:{shirt:'a8dcff',shirtS:'6ab0e8'}},{es:'Amarilla',m:{shirt:'ffe27a',shirtS:'e8b840'}},{es:'Verde',m:{shirt:'a8e6a0',shirtS:'6cbf64'}},{es:'Lila',m:{shirt:'d4b8ff',shirtS:'a88ae0'}},{es:'Negra',m:{shirt:'3a3550',shirtS:'25213a'}}],
   pants:[{es:'Jean',m:{}},{es:'Negro',m:{pants:'2b2a3a',pantsL:'4a4860'}},{es:'Beige',m:{pants:'c8a878',pantsL:'e0c898'}},{es:'Rosa',m:{pants:'e5799b',pantsL:'ffa8c0'}},{es:'Verde',m:{pants:'4a7a4a',pantsL:'6fa06a'}}],
   style:[{es:'Corto'},{es:'Flequillo'},{es:'Cresta'},{es:'Media melena'},{es:'Largo'},{es:'Rodete'}],
-  acc:[{es:'Nada'},{es:'Moño rojo',c:'e5395b'},{es:'Moño celeste',c:'5bb6ff'},{es:'Flor',c:'ff9cc8',f:1},{es:'Flor amarilla',c:'ffd34d',f:1}]};
+  acc:[{es:'Nada'},{es:'Moño rojo',c:'e5395b'},{es:'Moño celeste',c:'5bb6ff'},{es:'Flor',c:'ff9cc8',f:1},{es:'Flor amarilla',c:'ffd34d',f:1},{es:'Anteojos',g:1}]};
 const LROWS=[['style','💁','Peinado'],['hair','💇','Pelo'],['skin','🖐️','Piel'],['shirt','👕','Remera'],['pants','👖','Pantalón'],['acc','🎀','Accesorio']];
 let CC=null;
 function lookMap(){ const L=S.look||{}, m={}; for(const k of ['hair','skin','shirt','pants']) Object.assign(m,(LOOK[k][L[k]||0]||LOOK[k][0]).m); return m; }
