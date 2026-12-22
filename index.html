@@ -524,9 +524,14 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 #boot .logo{gap:calc(var(--px)*2)}#boot .logo b,body.full:not(.pc) #boot .logo b{width:calc(var(--px)*22);height:calc(var(--px)*24);font-size:calc(var(--px)*18);border-radius:calc(var(--px)*4)}
 #boot .ly{font:400 calc(var(--px)*13)/1 Jua,sans-serif;color:#fff3d6;margin:calc(var(--px)*1) 0;text-shadow:0 calc(var(--px)*1) 0 #0008}.brand{font-size:1.15em;white-space:nowrap}
 @media (orientation:landscape){#boot .logo b{width:calc(var(--px)*19);height:calc(var(--px)*19);font-size:calc(var(--px)*14)}#boot .ly{font-size:calc(var(--px)*9);margin:0}}
+#load{display:none}body.loading{background:#17122e!important;overflow:hidden}body.loading .console{opacity:0}body.loading #load{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:#17122e}
+#load img{width:112px;height:112px;border-radius:24px}#load i{width:150px;height:10px;border:2px solid #fff3d6;border-radius:6px;overflow:hidden;box-sizing:border-box}#load b{display:block;height:100%;width:100%;background:#ffd34d;transform:scaleX(0);transform-origin:left}
 </style>
 </head>
-<body class="title">
+<body class="title loading">
+<script>/* la vista se decide antes del primer dibujo, para que no aparezca la consola un instante */
+(()=>{ let v; try{ v=JSON.parse(localStorage.getItem('pokoreano2')||'{}').view; }catch(e){} const pc=matchMedia('(hover:hover) and (pointer:fine)').matches&&!('ontouchstart' in window)&&!navigator.maxTouchPoints, c=document.body.classList; c.toggle('pc',pc); c.toggle('full',pc||v!=='console'); setTimeout(()=>c.remove('loading'),15000); })();</script>
+<div id="load"><img src="assets/icon192.png" alt=""><i><b id="loadb"></b></i></div>
 <div class="console">
  <div class="top"><span class="led" id="led"></span>POWER</div>
  <div class="bezel">
@@ -577,10 +582,10 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte: <a href="https://kenmi-art.itch.io/">Cute Fantasy</a> de Kenmi y <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797953912"></script>
-<script src="js/data.js?v=1797953912"></script>
-<script src="js/story.js?v=1797953912"></script>
-<script src="js/maps.js?v=1797953912"></script>
-<script src="js/game.js?v=1797953912"></script>
+<script src="js/words.js?v=1797954200"></script>
+<script src="js/data.js?v=1797954200"></script>
+<script src="js/story.js?v=1797954200"></script>
+<script src="js/maps.js?v=1797954200"></script>
+<script src="js/game.js?v=1797954200"></script>
 </body>
 </html>
