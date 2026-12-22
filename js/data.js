@@ -63,6 +63,9 @@ const MON = [
   {id:'shroomblue', ko:'파란 버섯', rom:'paran beoseot', en:'Blue shroom', enp:'blu shrum', es:'Hongo azul', zone:'shroom', w:5},
   {id:'snailblue', ko:'달팽이', rom:'dalpaengi', en:'Snail', enp:'sneil', es:'Caracol', zone:'shroom', w:4},
   {id:'shroomgold', ko:'황금 버섯', rom:'hwanggeum beoseot', en:'Golden shroom', enp:'góul-den shrum', es:'Hongo dorado', zone:'shroom', w:2},
+  {id:'pumpkin', ko:'호박이', rom:'hobagi', en:'Pumpkin', enp:'pámp-kin', es:'Calabacita', zone:'haunt', w:5},
+  {id:'skeleton2', ko:'해골이', rom:'haegori', en:'Skeleton', enp:'ské-le-ton', es:'Esqueleto', zone:'haunt', w:4},
+  {id:'reaper', ko:'그림자 마법사', rom:'geurimja mabeopsa', en:'Shadow mage', enp:'shá-dou méich', es:'Mago sombra', zone:'haunt', w:2},
   {id:'goblin', ko:'고블린', rom:'gobeullin', en:'Goblin', enp:'gó-blin', es:'Duende verde', zone:'camp', w:5},
   {id:'orc', ko:'오크', rom:'okeu', en:'Orc', enp:'ork', es:'Orco', zone:'camp', w:2}
 ];
@@ -174,19 +177,6 @@ const FORTUNES = {
       ['Where there is a will, there is a way.','uer der is a uil, der is a uei.','Querer es poder.']]
 };
 
-// ---------- Misiones ----------
-const QUESTS = [
-  {txt:'Atrapá tu primer guardián en la hierba alta.', done:S=>S.caught.length>=1, coins:50},
-  {txt:'Tomá la lección del día con la maestra, en la escuela 🏫 (abajo a la derecha de la plaza).', done:S=>Object.keys(S.lesson||{}).length>=1, coins:60},
-  {txt:'Ganá la medalla del Gimnasio 1 (casa roja del pueblo).', done:S=>S.medals.includes('g1'), coins:100},
-  {txt:'Conseguí la caña del pescador del lago y pescá algo.', done:S=>Object.keys(S.fishdex).length>=1, coins:80},
-  {txt:'Subí al bosque del norte y ganá en el Templo.', done:S=>S.medals.includes('g2'), coins:150},
-  {txt:'Vencé al Rey Rana en el gimnasio del lago.', done:S=>S.medals.includes('g3'), coins:200},
-  {txt:'Entrá a la cueva (al este del bosque) y vencé al Espíritu del Olvido.', done:S=>S.medals.includes('g4'), coins:400},
-  {txt:'Llegá a nivel 10 de estudiante.', done:S=>lvlOf(S.xp)>=10, coins:300},
-  {txt:'Completá el libro de guardianes.', done:S=>S.caught.length>=MON.length, coins:500},
-  {txt:'¡Sos una maestra guardiana! Juntá todas las cartas y seguí practicando.', done:()=>false, coins:0}
-];
 const lvlOf = xp => 1 + Math.floor(Math.sqrt((xp||0) / 12));
 const xpFor = l => 12 * (l - 1) * (l - 1);
 

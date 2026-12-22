@@ -498,6 +498,27 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 #bopts button.good,#bopts button.ok{border-image-source:url(assets/ui/cf/btng.png);color:#fff}#bopts button.bad,#bopts button.no{border-image-source:url(assets/ui/cf/tab_red.png);color:#fff}
 .hrt{width:calc(var(--px)*8);height:calc(var(--px)*8);object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:calc(var(--px)*.5)}
 #m2body .tc{margin:0 auto}
+#capc{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--px)*3);background:linear-gradient(transparent 22%,#1a1024e6 36%,#1a1024e6 64%,transparent 78%);color:#fff3d6;pointer-events:none;text-align:center;opacity:0}
+#capc small{font:700 1.05em "Pixelify Sans";color:#ffd34d;letter-spacing:.12em;text-transform:uppercase}#capc b{font:700 1.9em/1.1 "Pixelify Sans";text-wrap:balance;padding:0 6%}
+#capc.go{animation:capg 3.5s ease both}@keyframes capg{0%,100%{opacity:0}14%,82%{opacity:1}}
+#capc[hidden],#tut[hidden]{display:none}
+#tut{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#120c1ccc;padding:4%}
+.tbox{width:min(100%,calc(var(--px)*216));box-sizing:border-box;border:calc(var(--px)*6) solid transparent;border-image:url(assets/ui/cf/frame_s.png) 6 fill / calc(var(--px)*6) stretch;image-rendering:pixelated;padding:calc(var(--px)*4);color:#4a2210;text-align:center;display:flex;flex-direction:column;gap:calc(var(--px)*5)}
+.tbox h3{margin:0;font:700 1.35em/1.1 "Pixelify Sans"}.tbox p{margin:0;font:400 1.08em/1.3 "Pixelify Sans";min-height:2.6em}.tbox p b{color:#a02818}
+.tp{min-height:calc(var(--px)*58);display:flex;align-items:center;justify-content:center;gap:calc(var(--px)*7);flex-wrap:wrap;background:#f6cfa0;border:calc(var(--px)*1) solid #b86f50;padding:calc(var(--px)*5)}
+.tp img{width:calc(var(--px)*22);image-rendering:pixelated}.tp .kr{width:calc(var(--px)*30)}
+.tm{display:inline-block;width:calc(var(--px)*32);height:calc(var(--px)*32);background-size:400% 400%;image-rendering:pixelated;animation:mfw .7s steps(4,jump-none) infinite}.tm.big{width:calc(var(--px)*48);height:calc(var(--px)*48)}
+.tf{display:flex;flex-direction:column;align-items:center;gap:calc(var(--px)*2)}.tf em{font:400 1.2em Jua,sans-serif;background:#fffaf0;border:calc(var(--px)*1) solid #3f2832;padding:0 .5em}.tf.hit em{background:#ffd34d}.tf.bad em{background:#ff8a7a}
+.tq{width:100%;font:700 1.15em "Pixelify Sans"}.tq b{font-family:Jua,sans-serif}.to{display:flex;gap:calc(var(--px)*5)}.to span{background:#fffaf0;border:calc(var(--px)*1) solid #3f2832;padding:.25em .8em;font:400 1.1em "Pixelify Sans"}.to .ok{background:#5cb848;color:#fff}
+.tl{display:flex;flex-direction:column;gap:calc(var(--px)*4);text-align:left;font:400 1.05em "Pixelify Sans"}.dm{font:700 1.8em "Pixelify Sans";color:#c0301c}
+.ab_{width:calc(var(--px)*24);height:calc(var(--px)*24);border-radius:50%;display:grid;place-items:center;font:700 1.3em "Pixelify Sans";color:#fff}.ab_.a{background:#d8344f}.ab_.b{background:#d8902c}
+.tdots{display:flex;gap:calc(var(--px)*3);justify-content:center}.tdots i{width:calc(var(--px)*4);height:calc(var(--px)*4);background:#c98a5c}.tdots i.on{background:#5a2010}
+.tb{display:flex;gap:calc(var(--px)*4)}.tb button{flex:1;font:700 1.1em "Pixelify Sans";background:none;border:calc(var(--px)*4) solid transparent;border-image:url(assets/ui/cf/row.png) 5 fill / calc(var(--px)*5) stretch;image-rendering:pixelated;color:#4a2210;padding:calc(var(--px)*2);min-height:44px;cursor:pointer}.tb .go{flex:2;border-image-source:url(assets/ui/cf/btng.png);color:#fff}
+.pgs{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--px)*2);margin:calc(var(--px)*2) 0}.pgs button{font:700 1em "Pixelify Sans";color:#8a5a3a;background:none;border:calc(var(--px)*3) solid transparent;border-image:url(assets/ui/cf/tab_tan.png) 5 fill / calc(var(--px)*5) stretch;image-rendering:pixelated;opacity:.55;min-height:36px;cursor:pointer}.pgs .on{border-image-source:url(assets/ui/cf/tab_orange.png);color:#4a1e00;opacity:1}
+#qtrack{position:absolute;left:2%;top:calc(var(--px)*31);max-width:calc(var(--px)*178);z-index:5;display:flex;align-items:center;gap:calc(var(--px)*3);text-align:left;font:400 .98em/1.15 "Pixelify Sans";color:#fff3d6;background:#3f2832d9;border:calc(var(--px)*1) solid #ffd34d;border-radius:calc(var(--px)*3);padding:calc(var(--px)*3) calc(var(--px)*4);cursor:pointer}
+#qtrack[hidden]{display:none}#zbanner{top:calc(var(--px)*62)}
+@media (orientation:landscape){#qtrack{font-size:.72em;max-width:calc(var(--px)*150);padding:calc(var(--px)*2) calc(var(--px)*3);top:calc(var(--px)*28);border-width:calc(var(--px)*.6)}#qtrack span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#zbanner{top:calc(var(--px)*46)}
+#tut{padding:1%}.tbox{font-size:.78em;gap:calc(var(--px)*2.5);padding:calc(var(--px)*1)}.tp{min-height:calc(var(--px)*50);padding:calc(var(--px)*2);gap:calc(var(--px)*4)}.tbox p{min-height:0}.tb button{min-height:36px}}
 </style>
 </head>
 <body class="title">
@@ -532,6 +553,9 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
     <div id="school" hidden></div>
     <div id="cc" hidden><div class="cch">✂️ 나의 모습 <small>Tu look</small></div><div class="ccin"><div class="ccpv"><canvas id="ccv" width="64" height="64"></canvas><p>Karol</p></div><div id="ccrows"></div></div><p class="m2help">▲▼ elegir · ◀▶ cambiar · A listo</p></div>
     <div id="lvup" hidden></div>
+    <button id="qtrack" aria-label="Misión actual" hidden></button>
+    <div id="capc" hidden></div>
+    <div id="tut" hidden></div>
     <div id="reveal" class="ov" hidden><div class="card r1"><div class="shine"></div><img alt=""><b></b><small></small><em></em></div><p>A para seguir</p></div>
     <div id="boot" class="ov"><div class="logo"><b style="background:#ff6f91">포</b><b style="background:#ffc04d;animation-delay:.12s">코</b><b style="background:#57c77a;animation-delay:.24s">레</b><b style="background:#5bb6ff;animation-delay:.36s">아</b><b style="background:#b78cff;animation-delay:.48s">노</b></div><div class="t1">POKOREANO 2.0</div><div id="tmenu" class="box"></div><div class="t2">A para elegir</div></div>
    </div>
@@ -548,9 +572,10 @@ body.full:not(.pc) #m2snd{top:calc(var(--px)*58);right:calc(var(--px)*6)}
 </div>
 <p class="hint">Teclado: flechas para caminar · Z o Espacio = A · X = B · C = poder del guardián · Enter = menú · M = sonido</p>
 <p class="cred">Arte: <a href="https://kenmi-art.itch.io/">Cute Fantasy</a> de Kenmi y <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Ninja Adventure</a> de Pixel-boy y AAA (CC0).</p>
-<script src="js/words.js?v=1797900612"></script>
-<script src="js/data.js?v=1797900612"></script>
-<script src="js/maps.js?v=1797900612"></script>
-<script src="js/game.js?v=1797900612"></script>
+<script src="js/words.js?v=1797902957"></script>
+<script src="js/data.js?v=1797902957"></script>
+<script src="js/story.js?v=1797902957"></script>
+<script src="js/maps.js?v=1797902957"></script>
+<script src="js/game.js?v=1797902957"></script>
 </body>
 </html>
