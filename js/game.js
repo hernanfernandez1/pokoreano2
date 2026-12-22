@@ -1392,7 +1392,7 @@ function hitFoe(f){ if(RT.target&&f.word[0]===RT.target[0]){ const w=WEAP(); let
       if(Math.random()<.25){ const it=pick(['potion','dict','seed_mu','cookie']); S.items[it]=(S.items[it]||0)+1; floater(f.px+8,f.py+14,'+1 '+(SHOP.find(s=>s.id===it)?.ko||''),'#9fe36b'); }
       if(!Z.foes.length){ RT.cleared=true; S.coins+=20*st; sfx('medal'); toast(`¡Mazmorra limpia! +${20*st} monedas`); }
       updHud(); saveSoon(); pickTarget(); } }
-  else { RT.combo=0; f.angry=4; f.flash=.2; learned(f.word,false); floater(f.px+8,f.py-12,`${f.word[0]} = ${short(f.word[2])}`,'#ff9cc8'); saySoon(f.word[0]); toast('¡Ese no era! Buscá «'+short(RT.target?.[2]||'')+'»'); } }
+  else { RT.combo=0; f.angry=4; f.flash=.2; if(!f.mv){ const [dx,dy]=D[P.dir]; for(const [x,y] of [[dx,dy],[dy,dx],[-dy,-dx]]) if(free(f.tx+x,f.ty+y,f)){ f.nx=f.tx+x; f.ny=f.ty+y; f.mv=1; f.prog=0; f.windup=0; break; } } learned(f.word,false); floater(f.px+8,f.py-12,`${f.word[0]} = ${short(f.word[2])}`,'#ff9cc8'); saySoon(f.word[0]); toast('¡Ese no era! Buscá «'+short(RT.target?.[2]||'')+'»'); } }
 function combatTick(dt){ RT.shake=Math.max(0,RT.shake-dt); RT.comboT=Math.max(0,RT.comboT-dt); if(!RT.comboT) RT.combo=0;
   for(const s of RT.sparks){ s.t+=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=160*dt; } RT.sparks=RT.sparks.filter(s=>s.t<.5);
   for(const p of RT.proj){ p.life-=dt; p.x+=p.dx*170*dt; p.y+=p.dy*170*dt; const tx=Math.floor(p.x/T), ty=Math.floor(p.y/T);
