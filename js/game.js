@@ -74,10 +74,18 @@ const words = () => S.wordsBy[LG] || (S.wordsBy[LG]=[]);
 const wrong = () => S.wrongBy[LG] || (S.wrongBy[LG]=[]);
 
 // ---------- audio y voz ----------
-const AU = {}, LOFI = new Set(['village','forest','lake','shop','cave']); let music = null;
-function playMusic(n){ if(!AU[n]){ AU[n]=new Audio('assets/sfx/'+(LOFI.has(n)?'lofi_':'')+n+'.mp3'); AU[n].loop=true; AU[n].volume=LOFI.has(n)?.32:.42; }
-  if(music===AU[n]) return; if(music) music.pause(); music=AU[n]; if(!LOFI.has(n)) music.currentTime=0; /* la lofi sigue donde quedó al volver de una pelea */ if(!S.mute) music.play().catch(()=>{}); }
-function stopMusic(){ if(music) music.pause(); music=null; }
+// un solo reproductor para toda la música: el iPhone solo deja sonar solos a los que ya arrancaron con un toque
+const LOFI = new Set(['village','forest','lake','shop','cave']), MU = new Audio(), MPOS = {}; let music = null, muSrc = '', muOK = false;
+MU.loop=true; MU.preload='auto';
+MU.addEventListener('loadedmetadata',()=>{ const t=MPOS[muSrc]; if(t>0&&t<MU.duration-1) try{ MU.currentTime=t; }catch(e){} });
+function muPlay(){ if(S.mute||!music) return; MU.play().then(()=>{ muOK=true; }).catch(()=>{}); }
+function playMusic(n){ if(music===n){ if(MU.paused) muPlay(); return; } if(LOFI.has(muSrc)&&MU.currentTime>0) MPOS[muSrc]=MU.currentTime; /* la lofi sigue donde quedó al volver de una pelea */
+  music=n; if(muSrc!==n){ muSrc=n; MU.src='assets/sfx/'+(LOFI.has(n)?'lofi_':'')+n+'.mp3'; MU.volume=LOFI.has(n)?.32:.42; } else if(!LOFI.has(n)) MU.currentTime=0; muPlay(); }
+function stopMusic(){ MU.pause(); music=null; }
+// con cada toque: si la música tendría que estar sonando y no suena, arranca; y el primer toque habilita el reproductor
+const SIL='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+function muKick(){ if(S.mute) return; if(music){ if(MU.paused||!muOK) muPlay(); } else if(!muOK&&!muSrc){ MU.src=SIL; MU.play().then(()=>{ muOK=true; if(!music) MU.pause(); }).catch(()=>{}); } }
+for(const e of ['touchend','pointerup','keydown']) addEventListener(e,muKick,{passive:true,capture:true});
 // efectos: se decodifican una sola vez y suenan desde memoria (crear un Audio por golpe trababa el iPhone)
 const SFXN=['accept','bite','cancel','capture','coin','hit','levelup','lose','medal','move','pop','slash','splash'], SBUF={}; let AC=null, acGain=null;
 function audioInit(){ try{ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AC=new C(); acGain=AC.createGain(); acGain.gain.value=.7; acGain.connect(AC.destination);
@@ -97,9 +105,14 @@ const voiceFor = () => VC[LG]||(VC[LG]=findVoice());
 const findVoice = () => { try{ const vs=speechSynthesis.getVoices(), l=LANGS[LG].tts.slice(0,2); return vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(l)); }catch(e){ return null; } };
 function unlockTTS(){ if(ttsUnlocked||!TTS) return; ttsUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; if(LANGS[LG]){ u.lang=LANGS[LG].tts; const v=voiceFor(); if(v) u.voice=v; } speechSynthesis.speak(u); speechSynthesis.getVoices(); }catch(e){} }
 // voces grabadas: un paquete de palabras y otro de frases por idioma, que suenan al instante desde memoria
-const VV=(document.currentScript?.src||'').split('?')[1]||'', VP={}, VBUF=new Map(); let vSrc=null, vTok=0, vPlay=0;
-function voiceLoad(l,k){ const id=l+'_'+k; if(VP[id]) return VP[id].p; const v=VP[id]={}; return v.p=fetch('assets/voice/'+id+'.bin?'+VV).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>{ const n=new DataView(b).getUint32(0,true); v.ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); v.b=b; v.o=4+n; }).catch(()=>{ delete VP[id]; }); }
-const voicePack = l => voiceLoad(l,'w').then(()=>voiceLoad(l,'l'));
+const VV='08eb6ab9', VP={}, VBUF=new Map(); let vSrc=null, vTok=0, vPlay=0;
+// el paquete queda guardado en el teléfono: solo se vuelve a bajar si cambian las voces (VV la pone rel.sh)
+async function voiceFile(u){ let c=null; try{ c=await caches.open('voces-'+VV); const h=await c.match(u); if(h) return await h.arrayBuffer(); }catch(e){ c=null; }
+  const r=await fetch(u); if(!r.ok) throw 0; if(c) try{ const k=r.clone(); c.put(u,k).then(()=>caches.keys()).then(a=>a.forEach(n=>{ if(n.startsWith('voces-')&&n!=='voces-'+VV) caches.delete(n); })).catch(()=>{}); }catch(e){}
+  return r.arrayBuffer(); }
+function voiceLoad(l,k){ const id=l+'_'+k; if(VP[id]) return VP[id].p; const v=VP[id]={}; return v.p=voiceFile('assets/voice/'+id+'.bin?'+VV).then(b=>{ const n=new DataView(b).getUint32(0,true); v.ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); v.b=b; v.o=4+n; }).catch(()=>{ delete VP[id]; }); }
+const voicePack = l => Promise.all([voiceLoad(l,'w'),voiceLoad(l,'l')]);
+const voiceBusy = () => ['w','l'].some(k=>{ const v=VP[LG+'_'+k]; return v&&!v.b; });
 function clipOf(t){ for(const k of ['w','l']){ const v=VP[LG+'_'+k], e=v?.ix?.[t]; if(e) return v.b.slice(v.o+e[0],v.o+e[0]+e[1]); } return null; }
 function vStop(){ vTok++; clearTimeout(ttsT); if(vSrc){ try{ vSrc.stop(); }catch(e){} vSrc=null; } vPlay=0; }
 function vStart(b){ const s=AC.createBufferSource(), g=AC.createGain(); g.gain.value=1; s.buffer=b; s.connect(g); g.connect(AC.destination); s.onended=()=>{ if(vSrc===s){ vSrc=null; vPlay=0; } }; vSrc=s; vPlay=performance.now()+b.duration*1000; s.start(); ttsWorked=true; ttsOK=true; }
@@ -107,17 +120,19 @@ const talking = () => vPlay>performance.now()||(TTS&&(speechSynthesis.speaking||
 // en combate: la palabra se dice un ratito después del golpe y sin cortar la anterior
 let sayT=0, ttsT=0, ttsLast='', ttsAt=0; function saySoon(t){ clearTimeout(sayT); sayT=setTimeout(()=>{ if(!talking()) say(t); },260); }
 // siempre suena una sola: la nueva corta a la anterior y nunca se arma una fila
-function say(t){ if(S.mute||!S.voice||!t) return; const key=LG+t, hit=VBUF.get(key), raw=hit?null:clipOf(t);
+function say(t,w8){ if(S.mute||!S.voice||!t) return; const at=performance.now(), late=()=>performance.now()-at>900, key=LG+t, hit=VBUF.get(key), raw=hit?null:clipOf(t);
   if((hit||raw)&&AC){ vStop(); if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending)) speechSynthesis.cancel(); const tok=vTok;
-    const go=()=>{ if(tok!==vTok) return; if(hit){ vStart(hit); return; }
-      AC.decodeAudioData(raw,b=>{ VBUF.set(key,b); if(VBUF.size>80) VBUF.delete(VBUF.keys().next().value); if(tok===vTok) vStart(b); },()=>{ if(tok===vTok) sayTTS(t); }); };
+    const go=()=>{ if(tok!==vTok||late()) return; /* mejor callada que tarde */ if(hit){ vStart(hit); return; }
+      AC.decodeAudioData(raw,b=>{ VBUF.set(key,b); if(VBUF.size>80) VBUF.delete(VBUF.keys().next().value); if(tok===vTok&&!late()) vStart(b); },()=>{ if(tok===vTok) sayTTS(t); }); };
     if(AC.state==='running') go(); else AC.resume().then(go).catch(()=>{}); return; }
+  // si las voces todavía están bajando, espera un instante; si no llegan, usa la del teléfono
+  if(!hit&&!raw&&!w8&&voiceBusy()){ vStop(); const tok=vTok, l=LG; let n=0; const chk=()=>{ if(tok!==vTok||l!==LG) return; if(clipOf(t)||!voiceBusy()||++n>7) say(t,1); else ttsT=setTimeout(chk,80); }; ttsT=setTimeout(chk,80); return; }
   sayTTS(t); }
 // respaldo: la voz del teléfono, para lo que no está grabado
 function sayTTS(t){ if(!TTS) return; const now=performance.now(); if(t===ttsLast&&now-ttsAt<1500) return; ttsLast=t; ttsAt=now; vStop();
   try{ speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t); u.lang=LANGS[LG].tts; u.rate=LG==='ko'?.85:.9; const v=voiceFor(); if(v) u.voice=v;
-    let started=false; u.onstart=()=>{ started=true; ttsWorked=true; ttsFails=0; ttsOK=true; };
+    let started=false; const t0=now; u.onstart=()=>{ started=true; if(performance.now()-t0>1500){ speechSynthesis.cancel(); ttsWorked=true; return; } ttsWorked=true; ttsFails=0; ttsOK=true; };
     ttsT=setTimeout(()=>{ speechSynthesis.speak(u);
       setTimeout(()=>{ if(!started&&!ttsWorked&&ttsLast===t){ ttsFails++; if(ttsFails>=2&&ttsOK){ ttsOK=false; toast('No se pudo usar la voz: mirá Ajustes en el menú'); } } },1800); },60);
   }catch(e){ ttsOK=false; } }
@@ -1931,7 +1946,7 @@ function schoolPress(k){ if(SC.view==='menu'){ const cols=2;
 const held={};
 function press(k){
   if(TUT){ if(k==='a'||k==='r'||k==='start') tutNext(1); else if(k==='l') tutNext(-1); else if(k==='b') tutEnd(); return; }
-  if(k==='select'){ S.mute^=1; if(S.mute){ if(music) music.pause(); vStop(); try{speechSynthesis.cancel()}catch(e){} } else music?.play().catch(()=>{}); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
+  if(k==='select'){ S.mute^=1; if(S.mute){ MU.pause(); vStop(); try{speechSynthesis.cancel()}catch(e){} } else muPlay(); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
   if(mode==='boot'){ if(k==='u'||k==='d'){ tsel=(tsel+(k==='u'?TOPTS().length-1:1))%TOPTS().length; sfx('move'); renderTitle(); } else if(k==='a'||k==='start') titleA(); return; }
   if(mode==='dialog'){ if(k==='a'||k==='b'){ if(finishType()) return; sfx('move'); nextLine(); } return; }
   if(mode==='credits'){ if(k==='a'||k==='b'){ $('credits').hidden=true; mode='world'; playMusic(Z.music); } return; }
@@ -2041,7 +2056,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
+if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, playMusic, MU, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
