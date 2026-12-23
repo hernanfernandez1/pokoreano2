@@ -146,7 +146,7 @@ interior('in_tea', {ko:'찻집', en:'Tea house', es:'Casa de té'}, {to:'cherry'
 
 // ---------- Tierra de los Orcos ----------
 (() => {
-  const z = makeZone('orcs', {name:{ko:'오크의 땅', en:'Orc Land', es:'Tierra de los Orcos'}, ground:'light', music:'dungeon', seed:622, theme:'orcs', reg:2, links:{w:'cherry'}, tint:'rgba(90,50,10,.08)'});
+  const z = makeZone('orcs', {name:{ko:'오크의 땅', en:'Orc Land', es:'Tierra de los Orcos'}, ground:'light', music:'cave', seed:622, theme:'orcs', reg:2, links:{w:'cherry'}, tint:'rgba(90,50,10,.08)'});
   tborder(z,['ot00','ot01','dead','ot20','ot21'],{w:[11]});
   rect(z.PATH,0,11,24,2); rect(z.PATH,13,9,8,6); rect(z.PATH,16,14,2,7); rect(z.PATH,8,18,18,2); rect(z.PATH,22,12,6,2);
   spb(z,'fort',16,9,42,5,{type:'dungeon',dg:'dg4'},zl(['오크 요새','okeu yosae','Fortaleza Orca'],['Orc Fortress','ork fór-tres','Fortaleza Orca']));

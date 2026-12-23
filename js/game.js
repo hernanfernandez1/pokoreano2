@@ -74,15 +74,18 @@ const words = () => S.wordsBy[LG] || (S.wordsBy[LG]=[]);
 const wrong = () => S.wrongBy[LG] || (S.wrongBy[LG]=[]);
 
 // ---------- audio y voz ----------
-const AU = {}; let music = null;
-function playMusic(n){ if(!AU[n]){ AU[n]=new Audio('assets/sfx/'+n+'.mp3'); AU[n].loop=true; AU[n].volume=.42; }
-  if(music===AU[n]) return; if(music) music.pause(); music=AU[n]; music.currentTime=0; if(!S.mute) music.play().catch(()=>{}); }
+const AU = {}, LOFI = new Set(['village','forest','lake','shop','cave']); let music = null;
+function playMusic(n){ if(!AU[n]){ AU[n]=new Audio('assets/sfx/'+(LOFI.has(n)?'lofi_':'')+n+'.mp3'); AU[n].loop=true; AU[n].volume=LOFI.has(n)?.32:.42; }
+  if(music===AU[n]) return; if(music) music.pause(); music=AU[n]; if(!LOFI.has(n)) music.currentTime=0; /* la lofi sigue donde quedó al volver de una pelea */ if(!S.mute) music.play().catch(()=>{}); }
 function stopMusic(){ if(music) music.pause(); music=null; }
 // efectos: se decodifican una sola vez y suenan desde memoria (crear un Audio por golpe trababa el iPhone)
 const SFXN=['accept','bite','cancel','capture','coin','hit','levelup','lose','medal','move','pop','slash','splash'], SBUF={}; let AC=null, acGain=null;
 function audioInit(){ try{ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; AC=new C(); acGain=AC.createGain(); acGain.gain.value=.7; acGain.connect(AC.destination);
       for(const n of SFXN) fetch('assets/sfx/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(b=>{ SBUF[n]=b; }).catch(()=>{}); }
     if(AC.state!=='running') AC.resume().catch(()=>{}); }catch(e){} }
+// sin zoom: ni doble toque ni pellizco
+for(const e of ['gesturestart','gesturechange','gestureend','dblclick']) document.addEventListener(e,ev=>ev.preventDefault(),{passive:false});
+addEventListener('touchmove',e=>{ if(e.scale!==undefined&&e.scale!==1&&e.cancelable) e.preventDefault(); },{passive:false});
 for(const e of ['touchend','pointerup','keydown']) addEventListener(e,()=>{ if(!AC||AC.state!=='running') audioInit(); },{passive:true,capture:true});
 function sfx(n){ if(S.mute) return; if(AC&&AC.state==='running'&&SBUF[n]){ const s=AC.createBufferSource(); s.buffer=SBUF[n]; s.connect(acGain); s.start(); return; }
   const a=new Audio('assets/sfx/'+n+'.mp3'); a.volume=.7; a.play().catch(()=>{}); }

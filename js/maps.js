@@ -473,7 +473,7 @@ const zl = (ko,en) => ({ko,en});
 
 // ---------------- Volcán (al este del desierto) ----------------
 (() => {
-  const z = makeZone('volcano', {name:{ko:'불꽃 화산', en:'Flame Volcano', es:'Volcán de Fuego'}, ground:'light', music:'dungeon', seed:223, theme:'volcano', dry:1, links:{w:'desert'}, tint:'rgba(255,70,20,.07)'});
+  const z = makeZone('volcano', {name:{ko:'불꽃 화산', en:'Flame Volcano', es:'Volcán de Fuego'}, ground:'light', music:'cave', seed:223, theme:'volcano', dry:1, links:{w:'desert'}, tint:'rgba(255,70,20,.07)'});
   tborder(z,['vr4','vr8','vr6','vtree1','vr4','vr9'],{w:[11,13]});
   rect(z.PATH,0,11,14,2); rect(z.PATH,12,9,6,4); rect(z.PATH,16,11,14,2);
   spb(z,'vtower',15,9,39,4,{type:'enter',to:'in_volcano'},zl(['불의 탑','burui tap','Torre del Fuego: el desafío.'],['Fire Tower','fái-er táu-er','Torre del Fuego: el desafío.']));
