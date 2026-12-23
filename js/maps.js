@@ -103,14 +103,14 @@ const ZONES = {};
   prop(z,'lamp',11,9); prop(z,'lamp',20,9); prop(z,'lamp',11,13); prop(z,'lamp',20,13);
   prop(z,'mail',6,7);
   // huerta con cerco blanco, espantapájaros y carteles
-  rect(z.PLOT,2,15,7,3); fence(z,1,14,9,5,['5,14','5,18']); prop(z,'scare',9,13);
+  rect(z.PLOT,2,15,7,3); fence(z,1,14,9,5,['3,14','4,14','5,14','6,14','7,14','4,18','5,18','6,18','9,16','9,17']); prop(z,'scare',9,13);
   S_('cf_d_sign',0,16,16,32,10,15,[10,15,1,1]);
   S_('cf_d_barrel',0,32,16,32,1,13,[1,13,1,1]); S_('cf_d_barrel',16,32,16,32,2,13,[2,13,1,1]);
   // laguito con plantas
   rect(z.WATER,11,17,4,3); z.lilies=[[12,18],[13,17],[14,19]];
   S_('cf_d_decor',112,368,16,16,10,18,null); S_('cf_d_decor',128,384,16,16,11,20,null);
   // corral, abajo de la huerta
-  fence(z,1,19,9,4,['5,19','9,20','9,21']); rect(z.PATH,10,21,5,1);
+  fence(z,1,19,9,4,['4,19','5,19','6,19','9,20','9,21']); rect(z.PATH,10,21,5,1);
   S_('cf_d_hay',16,0,32,16,2,21,[2,21,2,1]); S_('cf_d_trough',16,0,32,16,2,20,[2,20,2,1]);
   ani(z,'chicken',5,21); ani(z,'chicken',24,12); ani(z,'duck',10,19); ani(z,'cow',7,20); ani(z,'pig',5,20); ani(z,'sheep',7,21);
   // escuela: la puerta queda en la columna 23
@@ -359,7 +359,7 @@ ZONES.village.links.s = 'beach';
   // laguna congelada (se patina)
   for(let y=15;y<21;y++) for(let x=2;x<10;x++){ const d=((x-5.5)/4.2)**2+((y-17.8)/3.2)**2; if(d<1) z.ICE[y][x]=1; }
   // corral de renos
-  fence(z,21,15,9,6,['25,15']); ani(z,'reindeer',23,17); ani(z,'reindeer',27,18);
+  fence(z,21,15,9,6,['24,15','25,15','26,15']); ani(z,'reindeer',23,17); ani(z,'reindeer',27,18);
   rect(z.TALL,2,1,4,3,4); rect(z.TALL,21,21,9,2,4); rect(z.TALL,11,20,3,3,4); rect(z.TALL,26,1,4,3,4);
   [[2,6],[12,3],[20,2],[29,7],[17,17],[3,12],[11,17]].forEach(([a,b]) => tree(z,a,b,['treePine']));
   chest(z,'x1',2,21); chest(z,'x2',29,4);

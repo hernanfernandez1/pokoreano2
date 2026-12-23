@@ -1986,10 +1986,10 @@ function applyCtrl(){ const j=S.ctrl==='joy'; $('joy').hidden=!j; document.query
     if(d){ held[d]=1; press(d); rep_=setInterval(()=>{ if(cur&&mode!=='world') press(cur); },230); } };
   const move=e=>{ const r=joy.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=e.clientX-cx, dy=e.clientY-cy;
     const max=r.width/2-24, dist=Math.hypot(dx,dy); if(dist>max){ dx=dx/dist*max; dy=dy/dist*max; }
-    knob.style.transform=`translate(${dx}px,${dy}px)`; setDir(dist<r.width*.14?null:Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); };
+    JT.x=dx/max; JT.y=dy/max; knob.style.transform=`translate(${dx}px,${dy}px)`; setDir(dist<r.width*.14?null:Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); };
   joy.addEventListener('pointerdown',e=>{ e.preventDefault(); pid=e.pointerId; joy.setPointerCapture?.(pid); joy.classList.add('active'); move(e); });
   joy.addEventListener('pointermove',e=>{ if(e.pointerId===pid) move(e); });
-  const end=()=>{ pid=null; joy.classList.remove('active','fl'); joy.style.left=''; joy.style.top=''; knob.style.transform=''; setDir(null); };
+  const end=()=>{ pid=null; joy.classList.remove('active','fl'); joy.style.left=''; joy.style.top=''; knob.style.transform=''; JT.x=JT.y=0; setDir(null); };
   joy.addEventListener('pointerup',end); joy.addEventListener('pointercancel',end); joy.addEventListener('lostpointercapture',end);
   const zone=$('jzone');
   zone.addEventListener('pointerdown',e=>{ if(S.ctrl!=='joy') return; e.preventDefault(); pid=e.pointerId; zone.setPointerCapture?.(pid); joy.classList.add('active','fl'); joy.style.left=(e.clientX-joy.offsetWidth/2)+'px'; joy.style.top=(e.clientY-joy.offsetHeight/2)+'px'; move(e); });
@@ -2042,11 +2042,20 @@ function frame(t){ if(KK>1&&mode==='world'&&last){ const d=t-last; if(d<200) slo
     if(mode==='trans'&&transT>0){ X.fillStyle='#0d0a14'; const n=Math.ceil(VH/12); for(let i=0;i<n;i++){ const k=Math.max(0,Math.min(1,transT*1.6-i/n*.6)), w=Math.round(k*VW); if(i%2) X.fillRect(VW-w,i*12,w,12); else X.fillRect(0,i*12,w,12); } }
   } }
 const OPP={u:'d',d:'u',l:'r',r:'l'}, heldDir=()=>['u','d','l','r'].find(k=>held[k]);
+// ayuda para caminar: si chocás contra algo y el paso está al lado, Karol se corre sola
+const JT={x:0,y:0}, BUMP={k:'',x:0,y:0,t:0};
+function useful(x,y){ const k=x+','+y; return !!(Z.DOOR[k]||Z.SIGN[k]||Z.BOARD===k||Z.GACHA===k||Z.npcs.some(c=>c.tx===x&&c.ty===y)||(Z.foes||[]).some(f=>f.tx===x&&f.ty===y)||(Z.chests||[]).some(c=>c.tx===x&&c.ty===y)||Z.props?.some(p=>p.k!=='lamp'&&x>=p.x&&x<p.x+(p.w||1)&&y>=p.y&&y<p.y+(p.h||1))
+  ||[Z.smallChest,Z.bigChest].some(c=>c&&c.tx===x&&c.ty===y)||(Z.BOSS&&y===Z.BOSS.y&&(x===Z.BOSS.x||x===Z.BOSS.x+1))||(Z.gates&&gateAt(x,y))||(Z.blocks&&blockAt(x,y))||(Z.indoor&&furnAt(x,y))||(S.rod&&Z.WATER[y]?.[x]&&!Z.DOCK[y][x])||Z.OBJ.some(o=>o.bush&&!o.cut&&o.x===x*T&&o.y===y*T)); }
+function slide(k,ox,oy){ const now=performance.now(); if(!held[k]||Z.ice) return; if(BUMP.k!==k||BUMP.x!==ox||BUMP.y!==oy||now-BUMP.l>120){ BUMP.k=k; BUMP.x=ox; BUMP.y=oy; BUMP.t=now; } BUMP.l=now;
+  const [dx,dy]=D[k], ax=ox+dx, ay=oy+dy; if(ax<0||ay<0||ax>=MW||ay>=MH||useful(ax,ay)) return; if(now-BUMP.t<(Z.animals.some(c=>c.tx===ax&&c.ty===ay)?420:110)) return;
+  const v=dy!==0, tilt=v?JT.x:JT.y, pref=tilt<0?-1:1, go=s=>v?(s<0?'l':'r'):(s<0?'u':'d'), at=n=>v?[ox+n,oy]:[ox,oy+n];
+  for(const n of [1,2]) for(const s of [pref,-pref]){ let ok=true; for(let i=1;i<=n&&ok;i++) ok=free(...at(s*i),P); const [x,y]=at(s*n); if(ok&&free(x+dx,y+dy,P)){ if(step(P,go(s))) followers(ox,oy); return; } }
+  if(Math.abs(tilt)>.35&&step(P,go(pref))) followers(ox,oy); else P.dir=k; }
 function walk(k){ const ox=P.tx, oy=P.ty;
   if(Z.blocks&&blockAt(P.tx+D[k][0],P.ty+D[k][1])){ P.dir=k; if(pushBlock(k)) return; }
   if(step(P,k)){ followers(ox,oy); return; }
   P.dir=k; if(Z.EXIT&&k==='d'&&P.ty===Z.EXIT.y&&Z.EXIT.xs.includes(P.tx)){ sfx('accept'); goZone(Z.EXIT.to,Z.EXIT.tx,Z.EXIT.ty); return; }
-  if(tryEdge(k)) return; const [dx,dy]=D[k], d=Z.DOOR[(P.tx+dx)+','+(P.ty+dy)]; if(d&&k==='u') door(d); }
+  if(tryEdge(k)) return; const [dx,dy]=D[k], d=Z.DOOR[(P.tx+dx)+','+(P.ty+dy)]; if(d&&k==='u'){ door(d); return; } slide(k,ox,oy); }
 const isPC=()=>matchMedia('(hover:hover) and (pointer:fine)').matches&&!('ontouchstart' in window)&&!navigator.maxTouchPoints;
 function applyView(){ const pc=isPC(); document.body.classList.toggle('pc',pc); document.body.classList.toggle('full',pc||S.view!=='console'); size(); }
 function size(){ const e=$('scr'), full=document.body.classList.contains('full'), ov=document.querySelector('#scr > .ov'); let nv, vis=0;
