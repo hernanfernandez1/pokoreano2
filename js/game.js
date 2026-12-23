@@ -1570,11 +1570,14 @@ function drawCombatFx(cx,cy){
 // ---------- pantalla de inicio ----------
 let tsel=0, tconfirm=false;
 const TOPTS = () => S.started ? ['Continuar','Nueva partida','Idioma: '+(S.lang?LANGS[S.lang].name:'—')] : ['Empezar aventura','Idioma: '+(S.lang?LANGS[S.lang].name:'elegís al empezar')];
-function renderTitle(){ const m=$('tmenu'); if(!m) return; m.innerHTML=TOPTS().map((t,i)=>`<div class="${i===tsel?'sel':''}" data-i="${i}">${esc(tconfirm&&i===1?'¿Seguro? Se borra todo · A = sí':t)}</div>`).join('');
-  m.querySelectorAll('div').forEach(d=>d.onclick=e=>{ e.stopPropagation(); tsel=+d.dataset.i; renderTitle(); titleA(); }); }
-function titleA(){ const o=TOPTS()[tsel];
+let tAt=0;
+const TCUR = () => tconfirm ? ['No, volver','Sí, borrar todo'] : TOPTS();
+function renderTitle(){ const m=$('tmenu'); if(!m) return; m.innerHTML=(tconfirm?'<p>¿Empezar de cero? <br>Se borra todo tu progreso.</p>':'')+TCUR().map((t,i)=>`<div class="${i===tsel?'sel':''}${tconfirm&&i===1?' danger':''}" data-i="${i}">${esc(t)}</div>`).join('');
+  m.querySelectorAll('div').forEach(d=>d.onclick=e=>{ e.stopPropagation(); if(tconfirm&&performance.now()-tAt<500) return; /* que un doble toque no borre nada */ tsel=+d.dataset.i; renderTitle(); titleA(); }); }
+function titleA(){ if(tconfirm){ if(performance.now()-tAt<500) return; if(tsel===1){ try{ localStorage.removeItem('pokoreano2'); }catch(e){} location.reload(); return; } tconfirm=false; tsel=0; sfx('cancel'); renderTitle(); return; }
+  const o=TOPTS()[tsel];
   if(o.startsWith('Idioma')){ if(!S.lang) S.lang='ko'; setLang(S.lang==='ko'?'en':'ko'); sfx('move'); renderTitle(); return; }
-  if(o==='Nueva partida'){ if(!tconfirm){ tconfirm=true; sfx('cancel'); renderTitle(); return; } try{ localStorage.removeItem('pokoreano2'); }catch(e){} location.reload(); return; }
+  if(o==='Nueva partida'){ tconfirm=true; tsel=0; tAt=performance.now(); sfx('cancel'); renderTitle(); return; }
   bootGo(); }
 const TLET=['가','A','나','B','말','Hi','한','C','글','Z','물','Ñ'], TMON=['skeleton2','slime','pumpkin','devil','mushroom','reaper'];
 function drawTitle(){ const W=VW, H=VH, big=H>260, hz=Math.round(big?H*.52:H*.72), g=X.createLinearGradient(0,0,0,hz), A=IMG.cf_t_atlas;
@@ -1947,7 +1950,7 @@ const held={};
 function press(k){
   if(TUT){ if(k==='a'||k==='r'||k==='start') tutNext(1); else if(k==='l') tutNext(-1); else if(k==='b') tutEnd(); return; }
   if(k==='select'){ S.mute^=1; if(S.mute){ MU.pause(); vStop(); try{speechSynthesis.cancel()}catch(e){} } else muPlay(); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
-  if(mode==='boot'){ if(k==='u'||k==='d'){ tsel=(tsel+(k==='u'?TOPTS().length-1:1))%TOPTS().length; sfx('move'); renderTitle(); } else if(k==='a'||k==='start') titleA(); return; }
+  if(mode==='boot'){ if(k==='u'||k==='d'){ tsel=(tsel+(k==='u'?TCUR().length-1:1))%TCUR().length; sfx('move'); renderTitle(); } else if(k==='b'&&tconfirm){ tconfirm=false; tsel=0; sfx('cancel'); renderTitle(); } else if(k==='a'||k==='start') titleA(); return; }
   if(mode==='dialog'){ if(k==='a'||k==='b'){ if(finishType()) return; sfx('move'); nextLine(); } return; }
   if(mode==='credits'){ if(k==='a'||k==='b'){ $('credits').hidden=true; mode='world'; playMusic(Z.music); } return; }
   if(mode==='reveal'){ if(k==='a'||k==='b'){ $('reveal').hidden=true; mode='world'; updHud(); } return; }
@@ -2052,7 +2055,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
     else { nv=160; e.style.width=Math.floor(Math.min(pc?W:W-2*Math.min(170,W*.22),H*VW/nv))+'px'; ov.style.bottom=''; } }
   else { e.style.width=''; ov.style.bottom=''; nv=innerHeight/innerWidth>1.55?216:160; }
   const w=e.clientWidth; if(!w) return;
-  if(nv!==VH||cv.height!==nv*KK){ VH=nv; cv.width=VW*KK; cv.height=VH*KK; X.setTransform(KK,0,0,KK,0,0); X.imageSmoothingEnabled=false; e.style.aspectRatio=VW+'/'+VH; }
+  if(nv!==VH||cv.height!==nv*KK||X.getTransform().a!==KK){ VH=nv; cv.width=VW*KK; cv.height=VH*KK; X.setTransform(KK,0,0,KK,0,0); X.imageSmoothingEnabled=false; e.style.aspectRatio=VW+'/'+VH; }
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
