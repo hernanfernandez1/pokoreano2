@@ -10,7 +10,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const ZN = z => ({village:'pueblo', forest:'bosque', lake:'lago', cave:'cueva', beach:'playa', market:'mercado', snow:'pueblo nevado', desert:'desierto', volcano:'volcán', shroom:'país de los hongos', camp:'campamento', haunt:'bosque embrujado', cherry:'valle de los cerezos', orcs:'mundo de los orcos', cloud:'reino de las nubes'}[z]);
 const nameOf = o => o[LG] + (o.es && o.es !== o[LG] ? ' · ' + o.es : '');
 const short = s => s.split(' (')[0].split(':')[0];
-function keepVisible(box, el){ if(!box||!el) return; const t=el.offsetParent===box?el.offsetTop:el.offsetTop-box.offsetTop, b=t+el.offsetHeight; if(t<box.scrollTop) box.scrollTop=t; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
+function keepVisible(box, el){ if(!box||!el) return; const r=el.getBoundingClientRect(), t=r.top-box.getBoundingClientRect().top-box.clientTop+box.scrollTop, b=t+r.height; if(t<box.scrollTop) box.scrollTop=t; else if(b>box.scrollTop+box.clientHeight) box.scrollTop=b-box.clientHeight; }
 
 // ---------- imágenes ----------
 const IMG = {}, SRC = {floor:'tiles/floor.png', nature:'tiles/nature.png', house:'tiles/house.png', water:'tiles/water.png', ripples:'tiles/ripples.png',
@@ -1389,9 +1389,12 @@ const RT = {hp:5, max:5, inv:0, target:null, swing:0, hintT:0, shieldT:0, dbl:fa
 function foeWords(n){ const st=Z.dun?.stars||1, pool=shuffle(stPool(st)), out=[], seen=new Set();
   for(const w of pool){ const k=short(w[2]); if(seen.has(k)) continue; seen.add(k); out.push(w); if(out.length>=n) break; } return out; }
 function pickTarget(){ const alive=(Z.foes||[]); RT.target=alive.length?pick(alive).word:null; showTarget(); }
-function showTarget(){ const e=$('target'); if(!Z.dun){ e.hidden=true; return; } e.hidden=false;
+let tgWord='';
+function showTarget(){ const e=$('target'); document.body.classList.toggle('indun',!!Z.dun); if(!Z.dun){ e.hidden=true; return; } e.hidden=false;
   const h=heartsH(RT.hp,RT.max);
-  e.innerHTML=`<span class="th">${h}</span>${RT.target?`<span>🎯 Golpeá: <b>«${esc(short(RT.target[2]))}»</b></span>`:`<span>${RT.cleared?'✨ ¡Mazmorra limpia!':'Sin monstruos a la vista'}</span>`}${S.partner?`<span class="tc2">🐾${RT.cd>0?Math.ceil(RT.cd):'B'}</span>`:''}`; }
+  const w=RT.target?short(RT.target[2]):'';
+  e.innerHTML=`<div class="tr"><span class="th">${h}</span>${S.partner?`<span class="tc2">🐾 ${RT.cd>0?Math.ceil(RT.cd):'B'}</span>`:''}</div>`+(w?`<div class="tw"><small>🎯 Golpeá a</small><b class="${w.length>13?'lg':''}">${esc(w)}</b></div>`:`<div class="tw"><small>${RT.cleared?'✨ ¡Mazmorra limpia!':'Sin monstruos a la vista'}</small></div>`);
+  if(w!==tgWord){ tgWord=w; if(w){ e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); } } }
 function floater(x,y,text,color='#fff'){ RT.fl.push({x,y,text,color,t:0}); }
 function hurt(c){ if(RT.inv>0) return; if(RT.shieldT>0){ RT.inv=.6; floater(P.px+8,P.py-6,'🛡️','#9fd8ff'); sfx('pop'); return; }
   RT.hp--; RT.inv=1.3; sfx('cancel'); floater(P.px+8,P.py-6,'−1 ♥','#ff6b81');
@@ -1416,11 +1419,11 @@ function liveTick(dt){ RT.inv=Math.max(0,RT.inv-dt); RT.swing=Math.max(0,RT.swin
   for(const fl of RT.fl) fl.t+=dt; RT.fl=RT.fl.filter(fl=>fl.t<1.3); if(RT.fxAt) RT.fxAt.t+=dt; }
 let TAGN=0; const TAGS=[];
 function tag(t,x,y,angry,tgt,cls){ let e=TAGS[TAGN]; if(!e){ e=document.createElement('div'); e.className='wtag'; $('tags').appendChild(e); TAGS.push(e); } TAGN++;
-  if(e._t!==t){ e._t=t; if(cls) e.innerHTML=t; else e.textContent=t; } const L_=((x-CFX)/VW*100).toFixed(2)+'%', T_=((y-CFY)/VH*100).toFixed(2)+'%', C_='wtag'+(angry?' angry':'')+(tgt?' tgt':'')+(cls?' '+cls:''); if(e._l!==L_) e.style.left=e._l=L_; if(e._y!==T_) e.style.top=e._y=T_; if(e._c!==C_) e.className=e._c=C_; if(e.hidden) e.hidden=false; }
+  if(e._t!==t){ e._t=t; if(cls&&cls!=='foe') e.innerHTML=t; else e.textContent=t; } const L_=((x-CFX)/VW*100).toFixed(2)+'%', T_=((y-CFY)/VH*100).toFixed(2)+'%', C_='wtag'+(angry?' angry':'')+(tgt?' tgt':'')+(cls?' '+cls:''); if(e._l!==L_) e.style.left=e._l=L_; if(e._y!==T_) e.style.top=e._y=T_; if(e._c!==C_) e.className=e._c=C_; if(e.hidden) e.hidden=false; }
 function flushTags(){ for(let i=TAGN;i<TAGS.length;i++) if(!TAGS[i].hidden) TAGS[i].hidden=true; TAGN=0; }
 function drawLive(cx,cy){
   for(const f of Z.foes||[]){ const isT=RT.target&&f.word[0]===RT.target[0], x=Math.round(f.px-cx+8), y=Math.round(f.py-cy-9);
-    tag(f.word[0],x,y-3,f.angry>0,isT);
+    tag(f.word[0],x,y-3,f.angry>0,isT,'foe');
     if(isT&&RT.hintT>0){ X.fillStyle='#ffd34d'; const b=Math.round(Math.sin(anim*8)*2); X.fillRect(x-2,y-16+b,5,3); X.fillRect(x-1,y-13+b,3,2); }
     if(f.flash>0&&Math.floor(f.flash*30)%2){ X.fillStyle='rgba(255,255,255,.7)'; X.fillRect(Math.round(f.px-cx),Math.round(f.py-cy)-3,16,16); } }
   if(RT.swing>0){ const wi=IMG['w_'+S.weapon], [dx,dy]=D[P.dir]; if(wi){ X.save(); X.translate(Math.round(P.px-cx+8+dx*9),Math.round(P.py-cy+6+dy*9)); X.rotate(Math.atan2(dy,dx)+Math.PI/2+(RT.swing/.28-.5)*2); X.drawImage(wi,-wi.width/2,-wi.height,wi.width,wi.height); X.restore(); } }
@@ -1643,7 +1646,7 @@ function renderM2(){ const T0=MTABS[mt]; { const sb=$('m2snd'); if(sb){ sb.inner
     body.className='wm'; body.innerHTML=`<div class="wmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${LINKS.map(([a,b])=>`<line x1="${POS[a][0]}" y1="${POS[a][1]}" x2="${POS[b][0]}" y2="${POS[b][1]}"/>`).join('')}</svg>
       ${rows.map((r,i)=>{ const z=ZONES[r.place], [x,y]=r.sw?(r.sw===2?[90,46]:[88,18]):POS[r.place]; if(r.sw) return `<div class="wnode ${i===ms?'sel':''}" data-k="${i}" style="left:${x}%;top:${y}%"><img src="${zoneThumb(r.place)}" alt=""><b>🗝️ Nivel ${r.sw}</b></div>`; return `<div class="wnode ${i===ms?'sel':''} ${r.open?'':'lock'}" data-k="${i}" style="left:${x}%;top:${y}%">${r.open?`<img src="${zoneThumb(r.place)}" alt="">`:'<i>?</i>'}<b>${r.open?esc(z.name.es):'???'}</b>${r.open?`<small>${esc(z.name[LG]||z.name.ko)}</small>`:''}${r.here?'<em>📍</em>':''}</div>`; }).join('')}</div>`;
     body.querySelectorAll('.wnode').forEach(d=>d.onclick=()=>{ const i=+d.dataset.k; if(ms===i) m2A(); else { ms=i; sfx('move'); renderM2(); } });
-    const r=rows[ms]; info.innerHTML=r.sw?`🗝️ A: ver el mapa del Nivel ${r.sw}`:r.here?'📍 Estás acá':r.open?`<b>${esc(ZONES[r.place].name.es)}</b> · A: viajar hasta acá`:'Todavía no fuiste. Caminá hasta ahí para abrirlo.'; }
+    const ctr=()=>{ const n=body.querySelector('.wnode.sel'); if(!n) return; const R=body.getBoundingClientRect(), q=n.getBoundingClientRect(); body.scrollTop+=q.top+q.height/2-R.top-R.height/2; }; ctr(); requestAnimationFrame(ctr); body.querySelectorAll('.wnode img').forEach(i=>{ if(!i.complete) i.onload=ctr; }); const r=rows[ms]; info.innerHTML=r.sw?`🗝️ A: ver el mapa del Nivel ${r.sw}`:r.here?'📍 Estás acá':r.open?`<b>${esc(ZONES[r.place].name.es)}</b> · ${esc(nameOf(ZONES[r.place].name).split(' · ')[0])} · A: viajar hasta acá`:'Todavía no fuiste. Caminá hasta ahí para abrirlo.'; }
   else if(T0.id==='quest'){ renderMenuInto(5, body); body.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{ const p=PAGES[+b.dataset.pg]; if(!PG(S,p.z)){ toast('Todavía no encontraste esa página: está en '+ZONES[p.z].name.es); return; } $('m2').hidden=true; $('hud').hidden=false; mode='world'; talk(pageLines(p)); }); }
   else if(T0.id==='tcard'){ body.innerHTML=cardHTML(); }
   else if(T0.id==='write'){ if(LG==='en'){ body.innerHTML=`<p class="m2p">Escuchá palabras en inglés y armalas tocando letras.</p><button class="m2big" id="m2go">✍️ Empezar deletreo</button>`; }
@@ -2038,7 +2041,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openPage, goZone, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
+if(location.search.includes('debug')) window.__dbg={F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
