@@ -35,6 +35,7 @@ y entrá a `http://localhost:8000`.
 - `assets/` — dibujos, música y sonidos.
 
 ## Créditos
+- Katana en grande y estilo de dibujo de las armas en grande: [dotta-experiments](https://github.com/aimrdy/dotta-experiments), de aimrdy, licencia MIT (ver `assets/cel/LICENSE-katana.txt`).
 - Arte: packs Cute Fantasy, de Kenmi (kenmi-art.itch.io), con licencia comprada. Prohibido redistribuir los archivos.
 - Voces grabadas con Supertonic 3, de Supertone Inc. (código MIT, modelo OpenRAIL-M).
 

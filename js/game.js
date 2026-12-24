@@ -1049,6 +1049,12 @@ function renderShop(){ const L=shopList(); $('scoins').textContent=S.coins; $('s
     return `<button data-i="${i}" class="${i===shopSel?'sel':''}"><img src="assets/${it.icon}" alt=""><span class="ko">${esc(nm(it))}</span><span>${it.sell?'💰':on?'★':own?'✓':it.price+' 💰'}</span></button>`; }).join('');
   $('slist').querySelectorAll('button').forEach(b=>b.onclick=()=>{ shopSel=+b.dataset.i; buy(); });
   const it=L[shopSel]; $('sdesc').textContent=`${pr(it)} — ${it.es}${it.weap?'':it.furn?(ownsFurn(it.id)?' · A: poner o guardar':' · Aparece en tu cuarto'):it.pet||it.sell||it.outfit?'':' Tenés: '+(S.items[it.id]||0)}`; keepVisible($('slist'),$('slist').children[shopSel]); $('scr').scrollTop=0; }
+// ---------- armas en grande (estilo dibujo animado) ----------
+const CEL={sword:'Espada de las Letras', katana:'Katana legendaria'}; let CELON=0;
+function showCel(id,nuevo){ if(!CEL[id]) return false; const w=WEAPONS.find(x=>x.id===id), e=$('cel'), im=new Image(); CELON=performance.now();
+  e.innerHTML=`<i class="rays"></i><h3>${nuevo?'¡Arma nueva!':'Equipada'}</h3><div class="pic"><img class="px" src="assets/weap/${id}.png" alt=""></div><b>${esc(nm(w))}</b><small>${esc(pr(w))}</small><em>${CEL[id]} · pega ${w.pow}</em><p>Tocá para seguir</p>`;
+  im.alt=''; im.onload=()=>{ const c=e.querySelector('.pic'); if(CELON&&c&&e.dataset.id===id) c.replaceChildren(im); }; e.dataset.id=id; im.src='assets/cel/'+id+'.webp'; e.hidden=false; if(nuevo) sfx('medal'); return true; }
+function closeCel(){ if(performance.now()-CELON<450) return; CELON=0; $('cel').hidden=true; $('cel').innerHTML=''; sfx('move'); }
 function sellAll(){ let tot=0; for(const [id,n] of Object.entries(S.inv)){ const f=FISH.find(x=>x.id===id)||cropOf(id); if(f&&n>0){ tot+=f.price*n; S.inv[id]=0; } }
   if(!tot){ toast('No tenés nada para vender'); sfx('cancel'); return; } S.coins+=tot; sfx('coin'); toast('Vendiste todo: +'+tot+' monedas'); updHud(); save(); renderShop(); }
 function buy(){ const it=shopList()[shopSel]; if(it.sell){ sellAll(); return; }
@@ -1060,7 +1066,7 @@ function buy(){ const it=shopList()[shopSel]; if(it.sell){ sellAll(); return; }
   S.coins-=it.price; sfx('coin');
   if(it.pet){ S.pets.push(it.id); S.pet=it.id; makePet(); toast('¡'+nm(it)+' es tu mascota!'); }
   else if(it.outfit){ S.outfits.push(it.id); S.outfit=it.id; applyOutfit(); toast('¡Ropa nueva: '+nm(it)+'!'); }
-  else if(it.weap){ S.weapons.push(it.id); S.weapon=it.id; toast('¡Nueva arma: '+nm(it)+'!'); say(nm(it)); }
+  else if(it.weap){ S.weapons.push(it.id); S.weapon=it.id; if(!showCel(it.id,1)) toast('¡Nueva arma: '+nm(it)+'!'); say(nm(it)); }
   else if(it.furn){ giveFurn(it.id); toast('¡'+nm(it)+' ya está en tu cuarto!'); say(nm(it)); }
   else if(it.id==='incense'){ S.incense=(S.incense||0)+3; toast('Incienso: 3 guardianes raros'); }
   else { S.items[it.id]=(S.items[it.id]||0)+1; toast('Compraste '+nm(it)); }
@@ -1204,7 +1210,7 @@ function attendance(){ const d=today(), a=S.att; if(a.last===d) return;
 function credits(){ S.ended=1; save(); mode='credits'; playMusic('credits'); const e=$('credits'); e.hidden=false;
   const st=[`📖 ${Object.values(S.wordsBy).reduce((a,l)=>a+l.length,0)} palabras aprendidas`,`${uw('guardians')}: ${S.caught.length}/${MON.length}`,`🏅 ${S.medals.length} medallas`,`🃏 ${Object.keys(S.cards).length} cartas`,`🎣 ${Object.values(S.fishdex).reduce((a,d)=>a+d.n,0)} peces`,`⭐ ${uw('level')} ${lvlOf(S.xp)}`];
   e.querySelector('.roll').innerHTML=`<h3>Calabozos y Lenguajes</h3><p>${LG==='en'?'Congratulations, Karol!':'축하해요, 카롤!'}</p><p>${es_('{N} volvió a tener nombre, y las palabras volvieron a casa.')}</p><p>¡Felicitaciones! Sos una maestra guardiana.</p>${st.map(t=>`<p>${esc(t)}</p>`).join('')}
-    <p>Arte: Cute Fantasy, de Kenmi · Ninja Adventure, de Pixel-boy y AAA (CC0)</p><p>Música: Ninja Adventure (CC0)</p><p>Pueblo, bosque, lago y cueva te siguen esperando: hay cartas, peces y palabras por descubrir.</p><h3>${LG==='en'?'Thank you for playing!':'감사합니다!'}</h3>`; }
+    <p>Arte: Cute Fantasy, de Kenmi · Ninja Adventure, de Pixel-boy y AAA (CC0)</p><p>Katana en grande: aimrdy, dotta-experiments (MIT)</p><p>Música: Ninja Adventure (CC0)</p><p>Pueblo, bosque, lago y cueva te siguen esperando: hay cartas, peces y palabras por descubrir.</p><h3>${LG==='en'?'Thank you for playing!':'감사합니다!'}</h3>`; }
 
 // ---------- armas ----------
 const WEAP = () => WEAPONS.find(w=>w.id===S.weapon)||WEAPONS[0];
@@ -1261,7 +1267,7 @@ function smallChest(c){ const st=DS(); if(st.small){ talk([{name:'Cofre', face:n
   else { S.items.potion=(S.items.potion||0)+2; sfx('capture'); talk([{name:'Cofre', face:'assets/ui/potion.png', es:'Encontraste 2 pociones.'}]); } save(); }
 function bigChest(c){ const st=DS(); if(st.big){ talk([{name:'Cofre grande', face:null, es:'Ya lo abriste.'}]); return; } st.big=1;
   const w=WEAPONS.find(w=>w.id===c.weapon); if(!S.weapons.includes(w.id)) S.weapons.push(w.id); S.weapon=w.id; S.coins+=100; sfx('medal'); gainXP(10); save(); updHud();
-  talk([{name:'🗡️ ¡Cofre grande!', face:'assets/weap/'+w.id+'.png', ko:nm(w), rom:pr(w), es:w.es+' ¡Ya la tenés equipada! También había 100 monedas.'}]); }
+  talk([{name:'🗡️ ¡Cofre grande!', face:'assets/weap/'+w.id+'.png', ko:nm(w), rom:pr(w), es:w.es+' ¡Ya la tenés equipada! También había 100 monedas.'}]); showCel(w.id,1); }
 function cutBush(x,y){ const o=Z.OBJ.find(o=>o.bush&&!o.cut&&o.x===x*T&&o.y===y*T); if(!o) return false;
   if(!BLADES.includes(S.weapon)){ talk([{name:'🌿 Arbusto', face:null, es:'Con una espada o un hacha lo podrías cortar.'}]); return true; }
   o.cut=1; Z.SOLID[y][x]=0; sfx('slash'); const r=Math.random();
@@ -1368,7 +1374,7 @@ function renderBag(body, info){ const P0=POCKETS[pocket], list=pocketItems(P0.id
 function bagUse(){ const x=pocketItems(POCKETS[pocket].id)[msel]; if(!x?.act){ renderMenu(); return; } const a=x.act;
   if(a==='map'){ $('menu').hidden=true; openMap(); return; }
   if(a==='cookie'){ if(!S.items.cookie) return; S.items.cookie--; save(); const f=pick(FORTUNES[LG]); $('menu').hidden=true; talk([{name:'🥠 '+nm(SHOP.find(s=>s.id==='cookie')), face:null, ko:f[0], rom:f[1], es:f[2]}]); return; }
-  if(a.startsWith('weapon:')){ S.weapon=a.slice(7); toast('Equipaste: '+nm(WEAPONS.find(w=>w.id===S.weapon))); }
+  if(a.startsWith('weapon:')){ S.weapon=a.slice(7); if(!showCel(S.weapon)) toast('Equipaste: '+nm(WEAPONS.find(w=>w.id===S.weapon))); }
   if(a.startsWith('outfit:')){ S.outfit=a.slice(7); applyOutfit(); toast('Karol se cambió de ropa'); }
   if(a.startsWith('pet:')){ const p=a.slice(4); S.pet=S.pet===p?null:p; makePet(); }
   sfx('accept'); save(); renderMenu(); }
@@ -1951,6 +1957,7 @@ function schoolPress(k){ if(SC.view==='menu'){ const cols=2;
 // ---------- controles ----------
 const held={};
 function press(k){
+  if(CELON){ if(k==='a'||k==='b'||k==='start') closeCel(); return; }
   if(TUT){ if(k==='a'||k==='r'||k==='start') tutNext(1); else if(k==='l') tutNext(-1); else if(k==='b') tutEnd(); return; }
   if(k==='select'){ S.mute^=1; if(S.mute){ MU.pause(); vStop(); try{speechSynthesis.cancel()}catch(e){} } else muPlay(); toast(S.mute?'Sonido: no':'Sonido: sí'); save(); if(mode==='menu') renderMenu(); return; }
   if(mode==='boot'){ if(k==='u'||k==='d'){ tsel=(tsel+(k==='u'?TCUR().length-1:1))%TCUR().length; sfx('move'); renderTitle(); } else if(k==='b'&&tconfirm){ tconfirm=false; tsel=0; sfx('cancel'); renderTitle(); } else if(k==='a'||k==='start') titleA(); return; }
@@ -2003,6 +2010,7 @@ $('dlg').addEventListener('pointerdown',e=>{ if(e.target.id==='dsay') return; pr
 $('dsay').addEventListener('pointerdown',e=>{ e.stopPropagation(); say($('dko').textContent); });
 
 $('reveal').addEventListener('pointerdown',()=>press('a'));
+$('cel').addEventListener('click',()=>press('a'));
 $('win').addEventListener('pointerdown',()=>press('a'));
 $('bmsg').addEventListener('pointerdown',e=>{ if(e.target.tagName!=='BUTTON'&&B&&B.phase!=='q'&&mode==='battle') press('a'); });
 
@@ -2062,7 +2070,7 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={IMG, F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, playMusic, MU, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
+if(location.search.includes('debug')) window.__dbg={IMG, bigChest, openShop, showCel, F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, playMusic, MU, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
