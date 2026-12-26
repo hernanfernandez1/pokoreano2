@@ -32,6 +32,7 @@ y entrá a `http://localhost:8000`.
 - `js/data.js` — guardianes, gimnasios, tienda, armas, misiones, logros…
 - `js/maps.js` — las zonas y mazmorras.
 - `js/game.js` — el motor del juego.
+- `js/gfx.js` — la capa de luz (WebGL): sombras, relieve, agua, brillo y color según la hora.
 - `assets/` — dibujos, música y sonidos.
 
 ## Créditos

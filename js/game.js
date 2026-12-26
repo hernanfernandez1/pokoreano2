@@ -1,7 +1,7 @@
 /* Calabozos y Lenguajes — motor del juego */
 {
 const $ = id => document.getElementById(id);
-const cv = $('c'), X = cv.getContext('2d'); X.imageSmoothingEnabled = false;
+const cv = $('c'), X2 = cv.getContext('2d'); let X = X2; cv.after(GFX.el); X.imageSmoothingEnabled = false;
 let KK=2; const H2=v=>Math.round(v*KK)/KK; let CFX=0, CFY=0; // el lienzo tiene el doble de puntos: así caminar avanza de a medio píxel y no tiembla
 const VW = 240; let VH = 160, VHV = 160;
 const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -415,6 +415,12 @@ function roomFrame(cx,cy){ const f=FRAMES[Z.look]||['#2e1710','#7a4426','#a8683c
   X.fillStyle=f[0]; X.fillRect(x-1,y-1,w+2,h+2); const e=Z.EXIT; if(e){ X.fillStyle='#120c12'; X.fillRect(x+e.xs[0]*T-2,y+h,e.xs.length*T+4,10); X.fillStyle='#8fd0a0'; X.fillRect(x+e.xs[0]*T+4,y+h+1,e.xs.length*T-8,6); } }
 function roomGlow(cx,cy){ if(!Z.glow) return; X.save(); X.globalCompositeOperation='lighter'; Z.glow.forEach(([a,b,r],i)=>{ const q=r+Math.sin(anim*7+i*2)*2, x=a-cx, y=b-cy, s=X.createRadialGradient(x,y,2,x,y,q); s.addColorStop(0,'rgba(255,170,70,.32)'); s.addColorStop(1,'rgba(255,150,60,0)'); X.fillStyle=s; X.fillRect(x-q,y-q,q*2,q*2); }); X.restore();
   if(Z.look==='ginger') for(let x=5;x<Z.cw*T;x+=11){ const i=Math.floor(x/11), y=17+Math.round(Math.sin(x/9)*2); X.fillStyle='#3a5a30'; X.fillRect(x-cx-4,y-cy-1,9,1); X.globalAlpha=(Math.floor(anim*2)+i)%3?1:.35; X.fillStyle=['#ffd34d','#ff5a6a','#6fe08a','#6fc8ff'][i%4]; X.fillRect(x-cx,y-cy,2,3); X.globalAlpha=1; } }
+// luces cercanas para la capa de luz
+function gfxLights(cx,cy){ const fl=(i,a=.06)=>1-a+a*Math.sin(anim*7+i*2)+a*.6*Math.sin(anim*17+i*5), night=isNight()||WX()==='rain', warm=[1.9,1.05,.42];
+  if(Z.indoor){ (Z.glow||[]).forEach(([a,b,r],i)=>GFX.light(a-cx,b-cy,r*2.3,warm.map(v=>v*.62*fl(i)))); return; }
+  if(Z.dun){ [...(Z.torches||[]).map(([x,y])=>[x*T+8,y*T+6]),...Z.OBJ.filter(o=>o.img==='cf_g_obj'&&o.s[1]===26).map(o=>[o.x+8,o.y+4])].forEach(([x,y],i)=>GFX.light(x-cx,y-cy,74*fl(i,.04),warm.map(v=>v*.95*fl(i)))); GFX.light(P.px-cx+8,P.py-cy+2,70,[.35,.32,.26],20); return; }
+  if(Z.dark){ GFX.light(P.px-cx+8,P.py-cy,88*fl(1,.03),[.95,.86,.62],18); return; }
+  if(night){ (Z.props||[]).forEach((p,i)=>{ if(p.k==='lamp') GFX.light(p.x*T-cx+8,p.y*T-cy-8,86,warm.map(v=>v*1.15*fl(i,.03)),16); }); GFX.light(P.px-cx+8,P.py-cy+4,64,[.42,.36,.30],22); } }
 function drawWorld(){ const c=camera(), cx=Math.floor(c[0]), cy=Math.floor(c[1]); CFX=c[0]-cx; CFY=c[1]-cy; X.save(); X.translate(-CFX,-CFY); try{ drawWorld0(cx,cy); }finally{ X.restore(); CFX=CFY=0; } }
 function drawWorld0(cx,cy){
   if(Z.indoor){ X.fillStyle='#1d1a2b'; X.fillRect(0,0,VW+1,VH+1); roomFrame(cx,cy); X.drawImage(groundCache[Z.id],-cx,-cy); }
@@ -423,7 +429,7 @@ function drawWorld0(cx,cy){
   cfWater(cx,cy); drawLife(cx,cy);
   for(const [x,y,o] of Z.ripples) X.drawImage(IMG.ripples,((rf+Math.floor(o))%4)*16,0,16,16,x*T-cx,y*T-cy,16,16);
   drawPlots(cx,cy); if(Z.dun) drawDungeonBits(cx,cy);
-  const wind=WX()==='rain'?2.2:1.15;
+  const wind=WX()==='rain'?2.2:1.15, hd=GFX.on&&mode!=='boot'; let gw=null;
   const list=[...Z.OBJ.filter(o=>!o.over).map(o=>({y:o.zy||(o.flat?-50:o.y+o.s[3]), f:()=>{ const fx=o.anim?(Math.floor(anim*o.anim.fps)%o.anim.n)*o.s[2]:0;
       if((o.img==='nature'||o.img==='natureA')&&o.s[2]===32&&o.s[3]===32&&o.s[1]===0&&useCF(Z)){ cfTree(o,cx,cy,wind); return; }
       if((o.img==='nature'||o.img==='natureA')&&o.s[2]===32&&o.s[3]===32&&!Z.indoor){ const ph=anim*1.4+o.x*.11+o.y*.07, sw=Math.round(Math.sin(ph)*wind), sw2=Math.round(Math.sin(ph-.6)*wind*.5), im=IMG[o.img];
@@ -440,7 +446,11 @@ function drawWorld0(cx,cy){
     ...(Z.GACHA?[{y:+Z.GACHA.split(',')[1]*T+16, f:()=>{ const [gx,gy]=Z.GACHA.split(',').map(Number); drawGacha(gx*T-cx,gy*T-cy); }}]:[]),
     ...[...chars(), ...(PET?[PET]:[]), ...(MATE?[MATE]:[])].map(c=>({y:c.py+16, f:()=>drawChar(c,cx,cy)}))];
   worldFx(cx,cy,1/60);
-  list.sort((a,b)=>a.y-b.y).forEach(l=>l.f());
+  list.sort((a,b)=>a.y-b.y);
+  if(hd){ const out=!Z.indoor&&!Z.dun&&!Z.dark, wat=out&&Z.WATER?.some(r=>r.some(Boolean)), rn=out&&WX()==='rain'; gw=GFX.begin(VW,VH,Z,CFX,CFY,wat); gw.cx=cx+CFX; gw.cy=cy+CFY;
+    for(const l of list){ const y0=l.y-cy; if(l.y<=-50||y0<-20||y0>VH+90) continue; X=GFX.lay(y0); l.f(); if((wat||rn)&&y0<VH){ X=GFX.flip(y0); l.f(); } }
+    X=GFX.objects(KK,CFX,CFY,cv); }
+  list.forEach(l=>l.f());
   for(const c of [P,...Z.npcs, ...(PET?[PET]:[])]){ const tx=Math.round(c.px/T), ty=Math.round(c.py/T), v=Z.TALL[ty]?.[tx]; if(v){ const tc=Z.theme==='shroom'?SHTALL():useCF(Z)?cfTall(v):(TALLC[v]||TALLC[1]); X.drawImage(tc,0,9,T,7,tx*T-cx,ty*T+9-cy,T,7); } }
   for(const [a,b,c,d] of Z.bunting||[]){ const x1=a*T-cx, y1=b*T-cy, x2=c*T-cx, y2=d*T-cy, n=Math.max(2,Math.round(Math.hypot(x2-x1,y2-y1)/8)), sag=Math.abs(y2-y1)<4?8:0;
     X.strokeStyle='#4a2810'; X.lineWidth=1; X.beginPath(); for(let i=0;i<=n;i++){ const t=i/n, px=x1+(x2-x1)*t, py=y1+(y2-y1)*t+Math.sin(t*Math.PI)*sag; if(i) X.lineTo(px,py); else X.moveTo(px,py); } X.stroke();
@@ -456,11 +466,12 @@ function drawWorld0(cx,cy){
     if((n.quest&&questReady())||(n.teacher&&S.lesson[LG]!==today())||(n.fisher&&!S.rod)||(sq&&!S.side[sq.id]&&(sideMet(sq)||!S.sideSeen[sq.id]))) X.drawImage(IMG.excl,bx,by);
     else if(n.story&&n.story!=='haru'&&!(n.story==='witch'&&FL(S,'brew'))) X.drawImage(IMG.excl,bx,by);
     else if(!S.talked[Z.id+n.name.es]&&!n.mv&&!n.teacher) X.drawImage(IMG.dots,bx,by); }
+  if(hd){ X=X2; X.save(); X.setTransform(1,0,0,1,0,0); X.drawImage(GFX.oc,0,0); X.restore(); gfxLights(cx,cy); }
   skyFx(cx,cy,1/60); lifeAir(cx,cy,1/60);
   if(Z.tint){ X.fillStyle=Z.tint; X.fillRect(0,0,VW+1,VH+1); }
-  if(tint&&!Z.indoor&&!Z.dun&&!Z.dark){ X.fillStyle=tint.c; X.fillRect(0,0,VW+1,VH+1); }
-  if(!Z.indoor) lampGlow(cx,cy); else roomGlow(cx,cy);
-  if(WX()==='rain'&&!Z.indoor&&!Z.dun&&!Z.dark){ X.fillStyle='rgba(40,60,110,.16)'; X.fillRect(0,0,VW+1,VH+1); X.strokeStyle='rgba(200,220,255,.55)'; X.lineWidth=1; X.beginPath();
+  if(tint&&!hd&&!Z.indoor&&!Z.dun&&!Z.dark){ X.fillStyle=tint.c; X.fillRect(0,0,VW+1,VH+1); }
+  if(hd){ if(Z.look==='ginger') roomGlow(cx,cy); } else if(!Z.indoor) lampGlow(cx,cy); else roomGlow(cx,cy);
+  if(WX()==='rain'&&!Z.indoor&&!Z.dun&&!Z.dark){ if(!hd){ X.fillStyle='rgba(40,60,110,.16)'; X.fillRect(0,0,VW+1,VH+1); } X.strokeStyle='rgba(200,220,255,.55)'; X.lineWidth=1; X.beginPath();
     for(const r of RAIN){ r.y+=r.v/60; r.x-=r.v/240; if(r.y>VH){ r.y=-8; r.x=Math.random()*(VW+40); } X.moveTo(Math.round(r.x)+.5,Math.round(r.y)); X.lineTo(Math.round(r.x)-1.5,Math.round(r.y)+5); } X.stroke(); }
   if((Z.fx==='petals'||Z.fx==='fireflies')&&!tint?.night&&WX()!=='rain'){ const L=IMG[Z.fx==='petals'?'leafpink':'leaf']; FX.slice(0,Z.fx==='petals'?12:8).forEach((p,i)=>{ p.y+=p.v/90; p.x+=Math.sin(anim+p.s)*.35; if(p.y>VH){p.y=-8;p.x=Math.random()*VW;} X.drawImage(L,(Math.floor(anim*6+i)%9)*8,0,8,7,Math.round(p.x),Math.round(p.y),8,7); }); }
   if(!Z.indoor&&!Z.dun&&!Z.dark&&(tint?.night||Z.fx==='fireflies')){ FX.forEach(p=>{ const x=Math.round((p.x+Math.sin(anim*.7+p.s)*14+VW)%VW), y=Math.round((p.y+Math.cos(anim*.5+p.s*2)*10+VH)%VH);
@@ -899,6 +910,7 @@ function drawBattle(){
   else if(Z.id==='cave') for(let x=0;x<VW;x+=24) X.drawImage(IMG.nature,(x/24%4)*16,224,16,16,x,38,16,16);
   else if(Z.id!=='lake') for(let x=0;x<VW;x+=16) X.drawImage(IMG.nature,112,176,16,16,x,40,16,16);
   if(!stg){ X.fillStyle='rgba(30,60,20,.3)'; X.beginPath(); X.ellipse(176,62,38,9,0,0,7); X.fill(); X.beginPath(); X.ellipse(62,108,40,9,0,0,7); X.fill(); }
+  const hd=GFX.on; if(hd) X=GFX.objects(KK,0,-oy,cv);
   const blink=B.hit>0&&Math.floor(B.hit*20)%2, ox=B.hit>0?Math.round(Math.sin(B.hit*60)*3):0;
   if(B.kind==='foe'){ const img=IMG['foe_'+B.foe.id], fr=Math.floor(anim*4)%4; if(!blink&&B.foe.m){ const f=img.width/4, w=Math.round(f*2.2); X.drawImage(img,0,fr*f,f,f,176+ox-w/2,64-w,w,w); } else if(!blink) X.drawImage(img,0,fr*16,16,16,152+ox,14,48,48); }
   else if(gym){ const b=B.g, img=IMG[b.final?'b_dark':'b_'+b.boss]||IMG['b_'+b.boss], fr=Math.floor(anim*7)%b.frames, sz=b.size, dw=Math.min(84,sz*(b.size<50?2:1.2));
@@ -912,6 +924,7 @@ function drawBattle(){
   if(S.partner){ const im=mateSheet(S.partner); if(im){ const fs=im.width/4, dw=fs>16?fs*1.25:28; X.drawImage(im,fs,(Math.floor(anim*4)%4)*fs,fs,fs,106-dw/2,104-dw+Math.round(Math.sin(anim*3)*2),dw,dw); } }
   else if(PET){ const img=IMG[PET.sheet], fw=img.width/2; X.drawImage(img,(Math.floor(anim*3)%2)*fw,0,fw,img.height,92,100-img.height,fw,img.height); }
   if(B.final&&B.attacker&&B.hit>0){ const im=mateSheet(B.attacker); if(im){ const fs=im.width/4; X.drawImage(im,0,0,fs,fs,140,30-Math.round(B.hit*30),32,32); } }
+  if(hd){ X=X2; X.save(); X.setTransform(1,0,0,1,0,0); X.drawImage(GFX.oc,0,0); X.restore(); GFX.battle(VW,VH,oy,gym||Z.dark||Z.dun||stgDark()); }
   if(B.fx){ const f=IMG['fx_'+B.fx.n]; if(f){ const n=Math.floor(f.width/f.height), fh=f.height, k=Math.floor(B.fx.t*12); if(k<n){ const [x,y]=B.fx.on==='foe'?[176,38]:[62,84]; X.drawImage(f,k*fh,0,fh,fh,x-fh,y-fh,fh*2,fh*2); } else B.fx=null; } if(B.fx) B.fx.t+=1/60; }
   drawPops();
   B.hit=Math.max(0,B.hit-1/60); B.phit=Math.max(0,B.phit-1/60);
@@ -1097,6 +1110,7 @@ function setRows(){ return [
   {t:'❓ Cómo se pelea (tutorial)', act:'tut', info:'A: volver a ver las explicaciones del combate.'},
   {t:'✂️ Cambiar look de Karol', act:'look', info:'A: abrir el creador de personaje (pelo, piel, ropa y accesorios).'},
   ...(isPC()?[]:[{t:`📱 Pantalla: ${S.view!=='console'?'completa':'consola'}`, act:'view', info:'A: cambiar entre la consola rosa y pantalla completa con controles flotantes.'}]),
+  ...(GFX.el.dead?[]:[{t:`✨ Gráficos: ${GFX.off?'simples':'con luces'}`, act:'gfx', info:'A: cambiar. Con luces: sombras, reflejos y brillo. Simples: gasta menos batería.'}]),
   {t:`🕹️ Controles: ${S.ctrl==='joy'?'joystick':'cruz'}`, act:'ctrl', info:'A: cambiar entre la cruz y el joystick analógico.'},
   {t:`🔊 Voz: ${S.voice?'sí':'no'}${S.voice&&!ttsWorked?' (todavía no sonó)':''}`, act:'voice', info:'¿No se escucha? Sacá el modo silencio del iPhone (botón del costado), subí el volumen y tocá esta opción para probar.'},
   {t:`🎵 Sonido y música: ${S.mute?'no':'sí'}`, act:'mute', info:'También con el botón SONIDO.'},
@@ -1143,6 +1157,7 @@ function menuA(){
   if(r.act==='tut'){ showTut('b',()=>showTut('d')); return; }
   if(r.act==='look'){ $('menu').hidden=true; $('m2').hidden=true; openCreator(); return; }
   if(r.act==='view'){ S.view=S.view==='console'?'full':'console'; applyView(); save(); toast(S.view==='full'?'Pantalla completa':'Modo consola'); }
+  if(r.act==='gfx'){ S.gfx=GFX.off?'on':'off'; GFX.off=S.gfx==='off'; slow=0; toast(GFX.off?'Gráficos simples':'Gráficos con luces'); }
   if(r.act==='ctrl'){ S.ctrl=S.ctrl==='joy'?'pad':'joy'; applyCtrl(); toast(S.ctrl==='joy'?'Ahora usás el joystick':'Ahora usás la cruz'); }
   if(r.act==='voice'){ if(S.voice&&!ttsWorked){ say(LG==='en'?'Hello! Can you hear me?':'안녕하세요! 들려요?'); toast('Probando la voz…'); } else S.voice=S.voice?0:1; }
   if(r.act==='mute'){ press('select'); }
@@ -2027,9 +2042,9 @@ function bootGo(){ document.body.classList.remove('title'); size(); mode='fade';
     if(!S.lang) choose('🌐 ¿Qué idioma querés aprender? (después lo podés cambiar en el menú)', ['🇰🇷 Coreano · 한국어','🇬🇧 Inglés · English'], i=>{ setLang(i?'en':'ko'); intro(); }, false);
     else intro(); }, 600); }
 let last=0, calm=4;
-function loop(t){ try{ TAGN=0; frame(t); if(mode==='battle'||mode==='trans'||mode==='boot') TAGN=0; flushTags(); }catch(e){ console.error(e); if(mode==='trans'||mode==='fade'){ mode='world'; fadeA=0; } } requestAnimationFrame(loop); }
+function loop(t){ try{ TAGN=0; frame(t); if(mode==='battle'||mode==='trans'||mode==='boot') TAGN=0; flushTags(); GFX.fade=fadeA; GFX.render(cv,VW,VH,anim,WX()==='rain',mode==='map'); }catch(e){ X=X2; GFX.skip(); console.error(e); if(mode==='trans'||mode==='fade'){ mode='world'; fadeA=0; } } requestAnimationFrame(loop); }
 let slow=0;
-function frame(t){ if(KK>1&&mode==='world'&&last){ const d=t-last; if(d<200) slow=Math.max(0,slow+(d>25?1:-1)); if(slow>150){ KK=1; size(); } } // teléfono muy lento: dibuja con menos detalle
+function frame(t){ if(KK>1&&mode==='world'&&last){ const d=t-last; if(d<200&&!GFX.hold) slow=Math.max(0,slow+(d>(GFX.on?40:25)?1:-1)); if(slow>150){ if(GFX.on){ GFX.off=true; slow=0; toast('Gráficos simples, para que ande fluido'); } else { KK=1; size(); } } } // teléfono muy lento: dibuja con menos detalle
   let dt=Math.min(.05,(t-last)/1000||0); if(TUT) dt=0; last=t; anim+=dt; storyTick(t); drawTrack(); if(mode==='creator') drawCCPreview(); if(mode!==hbMode){ const ib=mode==='battle'||mode==='trans'; if(document.body.classList.contains('inbattle')!==ib){ document.body.classList.toggle('inbattle',ib); size(); } hbMode=mode; showHotbar(); $('clock').hidden=mode!=='world'; $('mbtn').hidden=mode!=='world'; if(mode==='world') updClock(); } if(mode!=='boot') S.playSec=(S.playSec||0)+dt;
   if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').hidden=true; }
   if(achQ.length&&toastT<=0&&mode==='world'){ toast(achQ.shift()); sfx('levelup'); updHud(); }
@@ -2070,14 +2085,14 @@ function size(){ const e=$('scr'), full=document.body.classList.contains('full')
   VHV=vis||VH; e.style.setProperty('--px',(w/VW)+'px'); e.style.setProperty('--vh',VHV); }
 addEventListener('resize',size);
 new ResizeObserver(size).observe($('scr'));
-if(location.search.includes('debug')) window.__dbg={IMG, bigChest, openShop, showCel, F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, playMusic, MU, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
+if(location.search.includes('debug')) window.__dbg={GFX, IMG, bigChest, openShop, showCel, F:()=>F, mode:()=>mode, S, RT, Z:()=>Z, P, B:()=>B, startBattle, makeQ, POPS:()=>POPS, levelUp, flyCoins, hitFoe, say, sfx, goal:()=>guideTarget(), TUT:()=>TUT, refreshNpcs, openMenu2, openPage, goZone, playMusic, MU, voice:()=>({vSrc,vPlay,VP,AC,n:VBUF.size})};
 window.claude?.hot?.snapshot(()=>{ save(); return {...S}; });
 function start(d){
   let saved={}; try{ saved=JSON.parse(localStorage.getItem('pokoreano2')||'{}'); }catch(e){}
   Object.assign(S, saved, d&&d.caught?d:{}); if(S.sv!==2){ S.q=0; S.sv=2; } S.fl=S.fl||{}; S.keys=S.keys||{}; S.q2=S.q2||0; S.tier=S.tier||1; S.pages=S.pages||{}; S.tut=S.tut||{}; S.seals=S.seals||{}; refreshNpcs();
   S.items={potion:1,cookie:0,dict:2,...S.items}; for(const k of ['talked','inv','fishdex','chests','plots','req','cards','lesson']) S[k]=S[k]||{};
   for(const k of ['seen','medals','pets','caught']) S[k]=S[k]||[]; S.outfits=S.outfits||['classic']; S.outfit=S.outfit||'classic'; if(S.voice==null) S.voice=1;
-  for(const k of ['side','sideSeen','ach','att','glv','dgs']) S[k]=S[k]||{}; S.weapons=S.weapons||['stick']; S.visited=S.visited||{}; S.visited.village=1; S.since=S.since||Date.now(); S.hangul=S.hangul||{}; ensureDaily(); S.ctrl=S.ctrl||'joy'; applyCtrl(); applyView(); S.weapon=S.weapon||'stick'; S.furn=S.furn||['bed_y']; S.bed=S.bed||'bed_y'; S.placed=S.placed||{};
+  for(const k of ['side','sideSeen','ach','att','glv','dgs']) S[k]=S[k]||{}; S.weapons=S.weapons||['stick']; S.visited=S.visited||{}; S.visited.village=1; S.since=S.since||Date.now(); S.hangul=S.hangul||{}; ensureDaily(); S.ctrl=S.ctrl||'joy'; GFX.init(); GFX.off=S.gfx==='off'; applyCtrl(); applyView(); S.weapon=S.weapon||'stick'; S.furn=S.furn||['bed_y']; S.bed=S.bed||'bed_y'; S.placed=S.placed||{};
   S.wordsBy=S.wordsBy||{ko:[],en:[]}; S.wrongBy=S.wrongBy||{ko:[],en:[]}; if(saved.words&&!saved.wordsBy) S.wordsBy.ko=saved.words;
   if(saved.started&&!saved.lang) S.lang='ko';
   if(S.lang) LG=S.lang;
