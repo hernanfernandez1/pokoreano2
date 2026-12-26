@@ -795,7 +795,9 @@ function removeTwo(){ const wrongB=[...$('bopts').querySelectorAll('button')].fi
   shuffle(wrongB).slice(0,2).forEach(b=>{ b.disabled=true; b.classList.add('off'); });
   if($('bopts').children[B.sel].disabled){ B.sel=B.q.opts.indexOf(B.q.answer); selOpt(); } return true; }
 function useDict(){ if(B?.phase!=='q'||!S.items.dict) return; if(removeTwo()){ S.items.dict--; sfx('levelup'); const b=$('bdict'); if(b) b.textContent='📖'+S.items.dict; save(); } }
-function answer(){ if(B.phase!=='q') return; const q=B.q, ok=q.opts[B.sel]===q.answer; B.phase='res'; if(q.type==='gap') say(q.w[0]); else learned(q.w,ok);
+// después de responder sigue solo (tocar lo adelanta); el freno evita contestar la siguiente sin querer
+function autoNext(q,ms,ph='res'){ const b=B; setTimeout(()=>{ if(B!==b||B.q!==q||B.phase!==ph||B.winShown) return; if(mode!=='battle') return autoNext(q,400,ph); battleA(); if(B!==b) return; B.autoT=performance.now(); if(['cap','beat','won','lose'].includes(B.phase)&&!B.winShown) autoNext(q,B.phase==='lose'?2200:1500,B.phase); },ms); }
+function answer(){ if(B.phase!=='q'||performance.now()-(B.autoT||-1e9)<350) return; const q=B.q, ok=q.opts[B.sel]===q.answer; B.phase='res'; if(q.type==='gap') say(q.w[0]); else learned(q.w,ok);
   const reveal=`<span class="ko">${esc(q.w[0])}</span> <span class="rom">${esc(q.w[1])}</span> = ${esc(B.mode==='rom'?q.w[1]:q.w[2])}`;
   if(ok){ track('correct'); B.got=B.got||[]; if(!B.got.includes(q.w)&&q.type!=='gap') B.got.push(q.w); B.streak++; B.nOk=(B.nOk||0)+1; const crit=B.streak>=3, w=WEAP(); let dmg=crit?2:1, who='';
     if(B.kind==='foe'){ dmg=w.pow+(crit?1:0); if(w.first&&B.nOk===1) dmg=w.first; if(w.crit&&Math.random()<w.crit){ dmg*=2; who=' ¡Golpe crítico!'; } }
@@ -810,7 +812,7 @@ function answer(){ if(B.phase!=='q') return; const q=B.q, ok=q.opts[B.sel]===q.a
     else { sfx('cancel'); B.hearts-=(WEAP().risky&&B.kind==='foe'?2:1); B.phit=.5; B.fx={n:'claw',t:0,on:'me'}; pop(62,72,'-'+(WEAP().risky&&B.kind==='foe'?2:1)+' ♥','#ff6b81',1); }
     if(B.hearts<=0&&S.items.potion>0&&!B.final){ S.items.potion--; B.hearts=1; extra+='<br>¡Usaste una poción! Te queda 1 corazón.'; }
     bmsg('¡Uy! '+reveal+extra+'<br><span class="rom">La vas a volver a ver para repasarla.</span>'); }
-  updBars(); updHud(); }
+  updBars(); updHud(); autoNext(q,ok?1000:2200); }
 function battleA(){
   if(B.phase==='intro'){ if(!S.tut.b){ showTut('b',ask); return; } ask(); return; }
   if(B.phase==='q'){ answer(); return; }
@@ -825,7 +827,7 @@ function battleA(){
         bmsg(`¡Ganaste! ${nw?`Recibiste la <b>${esc(B.g.medal)}</b> (${esc(B.g.medalEs)}) y 150 💰`:'Revancha ganada: +50 💰'}`); }
       return; }
     if(B.hearts<=0){ B.phase='lose'; stopMusic(); sfx('lose'); bmsg(Z.dun?'Karol se cansó… vuelve a la entrada de la mazmorra.':'Karol se cansó… vuelve a casa a descansar.'); return; }
-    ask(); return; }
+    ask(); B.autoT=performance.now(); return; }
   if(['cap','won','beat'].includes(B.phase)&&!B.winShown){ B.winShown=1; showWin(); return; } $('win').hidden=true;
   if(['cap','flee','lose','won','beat'].includes(B.phase)){ const lose=B.phase==='lose', won=B.phase==='won', g=B.g, B_id=B.id; endBattle();
     if(lose){ if(Z.dun) goZone(Z.id,15,21); else goZone('village',4,7); }
